@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>
 /* ดัก error ทุกชนิด: แสดงสาเหตุบนหน้าจอแทนการหมุนค้าง */
-window.__BUILD = 'SMC PR/PO Tracking v1.0 (Supabase)';
+window.__BUILD = 'SMC PR/PO Tracking v1.1 (Supabase)';
 window.__errs = [];
 window.__showFatal = function () {
   var o = document.getElementById('bootMsg');
@@ -28,6 +28,24 @@ window.addEventListener('error', function (e) {
 });
 window.addEventListener('unhandledrejection', function (e) {
   window.__errs.push('Promise: ' + (e.reason && e.reason.message ? e.reason.message : e.reason)); window.__showFatal();
+});
+</script>
+<script>
+/* โหลด Chart.js แบบไม่บล็อกหน้า + มีแหล่งสำรอง ถ้า CDN ถูกบล็อก ยังใช้งานตาราง/ตัวเลขได้ */
+window.__chartReady = new Promise(function (resolve) {
+  var srcs = ['https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js',
+              'https://unpkg.com/chart.js@4.4.1/dist/chart.umd.js',
+              'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js'];
+  var i = 0;
+  (function next() {
+    if (window.Chart) return resolve(true);
+    if (i >= srcs.length) return resolve(false);
+    var s = document.createElement('script'), done = false;
+    var to = setTimeout(function () { if (!done) { done = true; next(); } }, 7000);
+    s.onload = function () { if (done) return; done = true; clearTimeout(to); window.Chart ? resolve(true) : next(); };
+    s.onerror = function () { if (done) return; done = true; clearTimeout(to); next(); };
+    s.src = srcs[i++]; document.head.appendChild(s);
+  })();
 });
 </script>
 <style>
@@ -303,6 +321,34 @@ textarea.inp{height:auto;padding:8px 10px;line-height:1.55;resize:vertical}
 .lgbox p.sub{margin:4px 0 18px;color:var(--ink-3);font-size:12.5px}
 .lgbox .btn{width:100%;justify-content:center;height:42px;font-size:14px;margin-top:4px}
 
+
+/* ---------- Dashboard ---------- */
+.g-2-1{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.g-1-1{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:1200px){.g-2-1{grid-template-columns:1fr}}
+@media (max-width:900px){.g-1-1{grid-template-columns:1fr}}
+.chartbox{position:relative;height:300px}
+.chartbox.sm{height:260px}
+.clegend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);padding:0 18px}
+.clegend span{display:inline-flex;align-items:center;gap:6px}
+.clegend .sw{width:12px;height:12px;border-radius:3px;background:var(--c)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;background:#fff;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;height:28px;padding:0 12px;border-radius:7px;font-size:12px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+.stlist{display:flex;flex-direction:column;gap:12px;padding-top:6px}
+.strow{display:grid;grid-template-columns:130px 1fr 44px;gap:10px;align-items:center;font-size:12.5px;border-radius:8px;padding:4px 6px;margin:0 -6px}
+.strow .n{text-align:right;font-weight:700}
+.click{cursor:pointer}
+.strow.click:hover,.toplist .click:hover{background:#f6f6f3}
+.cdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:1px}
+h4.subh{margin:18px 0 6px;font-size:12px;color:var(--ink-2);font-weight:600}
+.toplist{display:flex;flex-direction:column}
+.toplist>div{display:flex;gap:10px;align-items:center;padding:8px 6px;margin:0 -6px;border-bottom:1px solid var(--border-2);border-radius:8px}
+.toplist .tl{min-width:0;display:flex;flex-direction:column;font-size:12.5px}
+.toplist .tl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toplist .tl small{color:var(--ink-3);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kpi.click{cursor:pointer}
+@media print{.chartbox{break-inside:avoid}}
 @media print{
   .sidebar,.scrim,.burger,.hactions,.modal,.toasts,.bulkbar,.pager .btn{display:none!important}
   .content{margin-left:0} header{position:static}
@@ -324,6 +370,11 @@ textarea.inp{height:auto;padding:8px 10px;line-height:1.55;resize:vertical}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
       ติดตาม PR / PO <span class="nav-badge" id="navTrack"></span>
     </button>
+    <div class="sb-label">Dashboard</div>
+    <button class="nav-item" data-page="dash">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="5" rx="1"/><rect x="12" y="8" width="3" height="9" rx="1"/><rect x="17" y="5" width="3" height="12" rx="1"/></svg>
+      Dashboard
+    </button>
     <div class="sb-label edit-only">จัดซื้อ</div>
     <button class="nav-item edit-only" data-page="create">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/></svg>
@@ -340,6 +391,7 @@ textarea.inp{height:auto;padding:8px 10px;line-height:1.55;resize:vertical}
 
 <div class="content" id="content">
   <section class="page" id="page-track" hidden></section>
+  <section class="page" id="page-dash" hidden></section>
   <section class="page" id="page-create" hidden></section>
   <footer><span>SMC · PR / PO Tracking</span><span id="footR"></span></footer>
 </div>
@@ -443,6 +495,7 @@ const SVG = {
   box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>',
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+  print:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
   target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
   truck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>'
 };
@@ -572,6 +625,7 @@ function go(page) {
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   closeDrawer(); window.scrollTo(0, 0);
   if (page === 'track') refreshTrack();
+  if (page === 'dash') loadDash(false);
   if (page === 'create') { const el = $('cPrNo'); if (el) el.focus(); }
 }
 function closeDrawer() { $('sidebar').classList.remove('open'); $('scrim').classList.remove('show'); }
@@ -632,7 +686,11 @@ function applySearch(q, text) {
   const p = `*${s}*`;
   return q.or(`pr_no.ilike.${p},item_name.ilike.${p},po_no.ilike.${p},supplier_name.ilike.${p}`);
 }
-async function refreshTrack() { await Promise.all([loadCounts(), loadList()]); }
+async function refreshTrack() {
+  DB.stale = true;                                   // ข้อมูลเปลี่ยน → Dashboard โหลดใหม่ครั้งถัดไป
+  if (APP.page === 'dash') loadDash(true);
+  await Promise.all([loadCounts(), loadList()]);
+}
 
 async function loadCounts() {
   const head = () => sb.from('v_items').select('id', { count: 'exact', head: true });
@@ -763,6 +821,7 @@ async function openDetail(id) {
 $('modal').addEventListener('click', async e => {
   const t = e.target;
   if (t.closest('[data-close]')) return closeModal();
+  const op = t.closest('[data-open]'); if (op) return openDetail(Number(op.dataset.open));   // แถวในหน้าต่างรายการ (จาก Dashboard)
   const act = t.closest('[data-act]'); const a = act && act.dataset.act;
   if (a === 'editItem') return itemForm(D.row);
   if (a === 'editPo') return poForm([D.id], D.row);
@@ -1006,6 +1065,277 @@ async function loadSuppliers() {
 }
 
 /* =====================================================================
+   DASHBOARD — คำนวณจาก v_items ฝั่งหน้าเว็บ (ไม่ต้องเพิ่ม SQL)
+   นิยาม:
+   - กำหนดเข้า      = วันเรียกเข้าได้จริง (ถ้ามี) ไม่งั้นใช้วันที่ต้องการเรียกเข้า
+   - เกินกำหนด (วัน) = วันนี้ − กำหนดเข้า (เฉพาะรายการที่ยังไม่ครบ)
+   - On-time         = รับครบ และ วันรับครบ ≤ วันที่ต้องการเรียกเข้า (days_late ≤ 0)
+   - Lead time       = วันรับครบ − วันที่ PR (เฉพาะรายการที่มีวันที่ PR)
+   ===================================================================== */
+const DB = { rows: null, months: 6, charts: {}, loading: false, stale: false, R: null };
+const OTD_TARGET = 95, OTD_WARN = 90;
+const ACTIVE = ['wait_po', 'wait_delivery', 'partial'];
+const AGE = [
+  { k: 'b1', label: '1–7 วัน', min: 1, max: 7, color: '#fab219' },
+  { k: 'b2', label: '8–30 วัน', min: 8, max: 30, color: '#ec835a' },
+  { k: 'b3', label: 'มากกว่า 30 วัน', min: 31, max: Infinity, color: '#d03b3b' }
+];
+const TH_MONTH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const isoUTC = s => { const x = String(s).slice(0, 10).split('-').map(Number); return Date.UTC(x[0], x[1] - 1, x[2]); };
+const dayDiff = (a, b) => Math.round((isoUTC(b) - isoUTC(a)) / 864e5);
+const addDaysIso = (iso, n) => new Date(isoUTC(iso) + n * 864e5).toISOString().slice(0, 10);
+const monthStart = (iso, back) => { const p = iso.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1 - back, 1)).toISOString().slice(0, 10); };
+const thMon = ym => { const p = ym.split('-').map(Number); return TH_MON[p[1] - 1] + ' ' + String(p[0] + 543).slice(2); };
+const dm = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+const dueOf = r => r.confirmed_date || r.required_date;
+const supOf = r => r.supplier_name || '(ยังไม่ระบุ Supplier)';
+const ageBucket = a => AGE.find(b => a >= b.min && a <= b.max) || AGE[0];
+const otdColor = v => v == null ? '#c3c2b7' : v >= OTD_TARGET ? '#0ca30c' : v >= OTD_WARN ? '#fab219' : '#d03b3b';
+const otdBadge = v => v == null ? '<span class="muted">–</span>' : `<span class="badge s-${v >= OTD_TARGET ? 'good' : v >= OTD_WARN ? 'warning' : 'critical'}"><i>${v >= OTD_TARGET ? '✓' : v >= OTD_WARN ? '!' : '✕'}</i>${v.toFixed(1)}%</span>`;
+const fmt1 = v => v == null ? '–' : (Math.round(v * 10) / 10).toLocaleString('en-US');
+
+function buildDash() {
+  $('page-dash').innerHTML = headerHtml('Dashboard', 'dSub', 'ภาพรวมการส่งของ · Supplier Performance · Lead time',
+    `<button class="btn hide-sm" onclick="window.print()">${SVG.print}พิมพ์</button><button class="btn" id="dRefresh" title="ดึงข้อมูลล่าสุด">${SVG.refresh}<span class="hide-sm">รีเฟรช</span></button>`,
+    `<div class="fgroup"><label>ช่วงวิเคราะห์ On-time / Supplier / Lead time</label><div class="seg" id="dMonths">${[3, 6, 12].map(m => `<button data-m="${m}" class="${m === DB.months ? 'on' : ''}">${m} เดือน</button>`).join('')}</div></div>
+     <p class="hint" style="margin:0 0 8px;flex:1;min-width:260px">กำหนดของเข้า / เกินกำหนด = ข้อมูล ณ วันนี้ · On-time, Supplier, Lead time = รายการที่<b>รับครบ</b>ในช่วงที่เลือก</p>`) +
+    `<main id="dApp">${loaderHtml('กำลังโหลด Dashboard…')}</main>`;
+  $('dRefresh').onclick = () => busy($('dRefresh'), () => loadDash(true));
+  $('dMonths').onclick = e => { const b = e.target.closest('button'); if (!b) return; DB.months = Number(b.dataset.m); $('dMonths').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderDash(); };
+  $('dApp').addEventListener('click', onDashClick);
+}
+async function loadDash(force) {
+  if (DB.rows && !force && !DB.stale) return renderDash();
+  if (DB.loading) return;
+  DB.loading = true;
+  if (!DB.rows) $('dApp').innerHTML = loaderHtml('กำลังโหลด Dashboard…');
+  try {
+    const cols = 'id, pr_no, line_no, item_name, qty, unit, received_qty, remaining_qty, po_no, supplier_name, required_date, confirmed_date, pr_date, last_received, status, is_overdue, days_late, cancelled';
+    const out = [];
+    for (let from = 0; ; from += 1000) {                     // อ่านทั้งหมด แบ่งหน้าละ 1,000 แถว (ลิมิตของ Supabase)
+      const { data, error } = await sb.from('v_items').select(cols).order('id').range(from, from + 999);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < 1000) break;
+    }
+    DB.rows = out; DB.stale = false; DB.at = nowTh();
+    renderDash();
+  } catch (e) {
+    $('dApp').innerHTML = errHtml('โหลด Dashboard ไม่สำเร็จ', e);
+  } finally { DB.loading = false; }
+}
+
+function dashCompute() {
+  const t = todayIso(), rows = DB.rows.filter(r => !r.cancelled);
+  const from = monthStart(t, DB.months - 1);
+  const active = rows.filter(r => ACTIVE.includes(r.status));
+  const days = Array.from({ length: 14 }, (_, i) => addDaysIso(t, i));
+  const upc = days.map(d => active.filter(r => dueOf(r) === d));
+  const overdue = active.filter(r => r.is_overdue).map(r => ({ r, age: dayDiff(dueOf(r), t) })).sort((a, b) => b.age - a.age);
+  const noDue = active.filter(r => !dueOf(r));
+  const done = rows.filter(r => r.status === 'complete' && r.last_received && r.last_received >= from);
+  const measured = done.filter(r => r.days_late != null);
+  const ontime = measured.filter(r => r.days_late <= 0);
+  const months = Array.from({ length: DB.months }, (_, i) => monthStart(t, DB.months - 1 - i).slice(0, 7));
+  const trend = months.map(m => {
+    const ms = measured.filter(r => r.last_received.slice(0, 7) === m), ok = ms.filter(r => r.days_late <= 0).length, late = ms.filter(r => r.days_late > 0);
+    return { m, n: ms.length, ok, pct: ms.length ? ok / ms.length * 100 : null, avgLate: late.length ? late.reduce((s, r) => s + r.days_late, 0) / late.length : null };
+  });
+  const S = {};
+  const sup = k => S[k] || (S[k] = { name: k, active: 0, overdue: 0, b: { b1: 0, b2: 0, b3: 0 }, done: 0, measured: 0, ontime: 0, lateSum: 0, lateN: 0, maxLate: null, leadSum: 0, leadN: 0 });
+  active.forEach(r => { sup(supOf(r)).active++; });
+  overdue.forEach(o => { const s = sup(supOf(o.r)); s.overdue++; s.b[ageBucket(o.age).k]++; });
+  const leads = [];
+  done.forEach(r => {
+    const s = sup(supOf(r)); s.done++;
+    if (r.days_late != null) { s.measured++; if (r.days_late <= 0) s.ontime++; else { s.lateSum += r.days_late; s.lateN++; } s.maxLate = Math.max(s.maxLate ?? -Infinity, r.days_late); }
+    if (r.pr_date) { const lt = dayDiff(r.pr_date, r.last_received); if (lt >= 0) { s.leadSum += lt; s.leadN++; leads.push(lt); } }
+  });
+  const sups = Object.values(S).map(s => ({ ...s, otd: s.measured ? s.ontime / s.measured * 100 : null, avgLate: s.lateN ? s.lateSum / s.lateN : null, lead: s.leadN ? s.leadSum / s.leadN : null }));
+  return { t, from, active, days, upc, overdue, noDue, done, measured, ontime, months, trend, sups, leads,
+    otd: measured.length ? ontime.length / measured.length * 100 : null,
+    lead: leads.length ? leads.reduce((a, b) => a + b, 0) / leads.length : null };
+}
+
+function renderDash() {
+  if (!DB.rows) return;
+  resetDashCharts();
+  const R = DB.R = dashCompute();
+  $('dSub').textContent = `${fmtN(DB.rows.length)} รายการในระบบ · วิเคราะห์ ${thMon(R.months[0])} – ${thMon(R.months[R.months.length - 1])} · อัปเดต ${DB.at} น.`;
+  const in7 = R.upc.slice(0, 7).reduce((s, a) => s + a.length, 0);
+  const o30 = R.overdue.filter(o => o.age > 30).length;
+  const bk = AGE.map(b => ({ ...b, n: R.overdue.filter(o => ageBucket(o.age) === b).length }));
+  const supOver = R.sups.filter(s => s.overdue).sort((a, b) => b.b.b3 - a.b.b3 || b.overdue - a.overdue).slice(0, 12);
+  const supOtd = R.sups.filter(s => s.measured).sort((a, b) => a.otd - b.otd || b.measured - a.measured).slice(0, 15);
+  const supLead = R.sups.filter(s => s.leadN).sort((a, b) => b.lead - a.lead).slice(0, 15);
+  const supTbl = R.sups.filter(s => s.active || s.done).sort((a, b) => b.overdue - a.overdue || (a.otd ?? 101) - (b.otd ?? 101) || b.active - a.active);
+  const noData = !DB.rows.length;
+  $('dApp').innerHTML = `
+    ${noData ? `<div class="info">${SVG.info}<div>ยังไม่มีข้อมูล — เริ่มจากเมนู <b>สร้าง / เพิ่ม PR</b> แล้ว Dashboard จะแสดงผลอัตโนมัติ</div></div>` : ''}
+    ${R.noDue.length ? `<div class="info warnbox mt">${SVG.info}<div><b>${R.noDue.length} รายการที่ยังไม่ครบ ไม่มีวันกำหนดเข้า</b> (ไม่มีทั้งวันที่ต้องการและวันเรียกเข้าได้จริง) จึงไม่ถูกนับในกราฟกำหนดของเข้า / เกินกำหนด <button class="linkbtn" data-list="nodue">ดูรายการ</button></div></div>` : ''}
+    <section class="grid kpis mt">
+      <div class="card kpi click" data-list="active"><div class="lbl">${SVG.doc}ค้างทั้งหมด</div><div class="val num">${fmtN(R.active.length)}<small>รายการ</small></div><div class="sub">รอ PO ${fmtN(R.active.filter(r => r.status === 'wait_po').length)} · รอของ ${fmtN(R.active.filter(r => r.status === 'wait_delivery').length)} · บางส่วน ${fmtN(R.active.filter(r => r.status === 'partial').length)}</div></div>
+      <div class="card kpi click" data-list="overdue"><div class="lbl">${SVG.alert}เกินกำหนด</div><div class="val num ${R.overdue.length ? 'neg' : ''}">${fmtN(R.overdue.length)}<small>รายการ</small></div><div class="sub">${o30 ? `<span class="badge s-critical"><i>✕</i>เกิน 30 วัน ${o30} รายการ</span>` : R.overdue.length ? 'ไม่มีรายการเกิน 30 วัน' : '<span class="badge s-good"><i>✓</i>ไม่มีรายการเกินกำหนด</span>'}</div></div>
+      <div class="card kpi click" data-list="in7"><div class="lbl">${SVG.truck}กำหนดเข้า 7 วันข้างหน้า</div><div class="val num">${fmtN(in7)}<small>รายการ</small></div><div class="sub">วันนี้ ${fmtN(R.upc[0].length)} · พรุ่งนี้ ${fmtN(R.upc[1].length)} รายการ</div></div>
+      <div class="card kpi"><div class="lbl">${SVG.target}On-time Delivery · ${DB.months} เดือน</div><div class="val num">${R.otd == null ? '–' : R.otd.toFixed(1) + '%'}</div><div class="bar"><i style="width:${R.otd || 0}%;background:${otdColor(R.otd)}"></i></div><div class="sub">ตรงเวลา ${fmtN(R.ontime.length)} / ${fmtN(R.measured.length)} รายการ · เป้า ≥ ${OTD_TARGET}%</div></div>
+      <div class="card kpi"><div class="lbl">${SVG.clock}Lead time เฉลี่ย</div><div class="val num">${fmt1(R.lead)}<small>${R.lead == null ? '' : 'วัน'}</small></div><div class="sub">PR → ของเข้าครบ · ${fmtN(R.leads.length)} รายการ${R.done.length > R.leads.length ? ` <span class="muted">(ไม่มีวันที่ PR ${R.done.length - R.leads.length})</span>` : ''}</div></div>
+    </section>
+
+    <section class="grid g-2-1 mt">
+      <div class="card"><div class="card-h"><div><h2>กำหนดของเข้า 14 วันข้างหน้า</h2><p>จำนวนรายการที่ยังไม่ครบ ตามวันกำหนดเข้า · คลิกแท่งเพื่อดูรายการ</p></div></div>
+        <div class="clegend"><span><i class="sw" style="--c:#d03b3b"></i>เลยกำหนดแล้ว</span><span><i class="sw" style="--c:#2a78d6"></i>กำหนดเข้า</span><span><i class="sw" style="--c:#0b0b0b"></i>วันนี้</span></div>
+        <div class="card-b"><div class="chartbox" id="bUpc"><canvas id="cUpc"></canvas></div></div></div>
+      <div class="card"><div class="card-h"><div><h2>รายการเกินกำหนด แยกตามอายุ</h2><p>นับจากวันกำหนดเข้า ถึงวันนี้ · คลิกเพื่อดูรายการ</p></div></div>
+        <div class="card-b"><div class="stlist">${bk.map(b => `<div class="strow click" data-list="age:${b.k}"><span><i class="cdot" style="--c:${b.color}"></i>${b.label}</span><div class="bar" style="height:8px;margin:0"><i style="width:${R.overdue.length ? b.n / R.overdue.length * 100 : 0}%;background:${b.color}"></i></div><span class="n num">${b.n}</span></div>`).join('')}</div>
+          <h4 class="subh">ต้องตามก่อน (เกินกำหนดนานสุด)</h4>
+          ${R.overdue.length ? `<div class="toplist">${R.overdue.slice(0, 6).map(o => `<div class="click" data-open="${o.r.id}"><span class="badge s-critical"><i>✕</i>${o.age} วัน</span><span class="tl"><b>${esc(o.r.item_name)}</b><small>${esc(supOf(o.r))} · PR ${esc(o.r.pr_no)}</small></span></div>`).join('')}</div>` : '<p class="muted" style="margin:0">ไม่มีรายการเกินกำหนด</p>'}
+        </div></div>
+    </section>
+
+    <section class="card mt"><div class="card-h"><div><h2>รายการเกินกำหนด แยกตาม Supplier</h2><p>Supplier ที่มีรายการค้างนานเกิน 30 วันจะอยู่บนสุด · คลิกแท่งเพื่อดูรายการ</p></div></div>
+      <div class="clegend">${AGE.map(b => `<span><i class="sw" style="--c:${b.color}"></i>${b.label}</span>`).join('')}</div>
+      <div class="card-b">${supOver.length ? `<div class="chartbox" id="bOver" style="height:${Math.max(160, supOver.length * 34 + 50)}px"><canvas id="cOver"></canvas></div>` : '<div class="empty">ไม่มีรายการเกินกำหนด</div>'}</div></section>
+
+    <section class="grid g-1-1 mt">
+      <div class="card"><div class="card-h"><div><h2>แนวโน้ม On-time Delivery รายเดือน</h2><p>รายการที่รับครบในเดือนนั้น · เส้นประ = เป้า ${OTD_TARGET}%</p></div></div>
+        <div class="clegend"><span><i class="sw" style="--c:#0ca30c"></i>≥ ${OTD_TARGET}%</span><span><i class="sw" style="--c:#fab219"></i>${OTD_WARN}–${OTD_TARGET - 0.1}%</span><span><i class="sw" style="--c:#d03b3b"></i>&lt; ${OTD_WARN}%</span><span><i class="sw" style="--c:#e3e2dc"></i>จำนวนรายการ (แกนขวา)</span></div>
+        <div class="card-b">${R.measured.length ? '<div class="chartbox sm" id="bTrend"><canvas id="cTrend"></canvas></div>' : '<div class="empty">ยังไม่มีรายการที่รับครบในช่วงนี้</div>'}</div></div>
+      <div class="card"><div class="card-h"><div><h2>Lead time เฉลี่ย แยก Supplier</h2><p>วันที่ PR → วันรับครบ (วัน) · คลิกแท่งเพื่อดูรายการ</p></div></div>
+        <div class="card-b">${supLead.length ? `<div class="chartbox sm" id="bLead" style="height:${Math.max(220, supLead.length * 30 + 50)}px"><canvas id="cLead"></canvas></div>` : '<div class="empty">ยังไม่มีรายการที่รับครบและมีวันที่ PR</div>'}</div></div>
+    </section>
+
+    <section class="card mt"><div class="card-h"><div><h2>Supplier Performance · On-time Delivery</h2><p>รายการที่รับครบใน ${DB.months} เดือน · เรียงจากแย่ไปดี · คลิกแท่งเพื่อดูรายการ</p></div></div>
+      <div class="clegend"><span><i class="sw" style="--c:#0ca30c"></i>≥ ${OTD_TARGET}%</span><span><i class="sw" style="--c:#fab219"></i>${OTD_WARN}–${OTD_TARGET - 0.1}%</span><span><i class="sw" style="--c:#d03b3b"></i>&lt; ${OTD_WARN}%</span></div>
+      <div class="card-b">${supOtd.length ? `<div class="chartbox" id="bOtd" style="height:${Math.max(180, supOtd.length * 30 + 60)}px"><canvas id="cOtd"></canvas></div>` : '<div class="empty">ยังไม่มีรายการที่รับครบในช่วงนี้</div>'}</div></section>
+
+    <section class="card mt"><div class="card-h"><div><h2>สรุปแยก Supplier</h2><p>คลิกแถวเพื่อดูรายการของ Supplier นั้น · ค้าง / เกินกำหนด = ณ วันนี้ · ที่เหลือ = ${DB.months} เดือนล่าสุด</p></div></div>
+      <div class="tbl-wrap card-b">${supTbl.length ? `<table><thead><tr><th>Supplier</th><th class="num">ค้าง</th><th class="num">เกินกำหนด</th><th class="num">&gt; 30 วัน</th><th class="num">รับครบ</th><th class="num">ตรงเวลา</th><th>On-time %</th><th class="num">ช้าเฉลี่ย<br><small class="muted">(เฉพาะที่ช้า)</small></th><th class="num">ช้าสุด</th><th class="num">Lead time<br><small class="muted">เฉลี่ย</small></th></tr></thead>
+        <tbody>${supTbl.map(s => `<tr class="click" data-list="sup:${esc(s.name)}"><td class="wrap"><b>${esc(s.name)}</b></td><td class="num">${s.active || '–'}</td><td class="num">${s.overdue ? `<span class="neg">${s.overdue}</span>` : '–'}</td><td class="num">${s.b.b3 ? `<b class="neg">${s.b.b3}</b>` : '–'}</td>
+          <td class="num">${s.done || '–'}</td><td class="num">${s.measured ? s.ontime + ' / ' + s.measured : '–'}</td><td>${otdBadge(s.otd)}</td><td class="num">${s.avgLate == null ? '–' : fmt1(s.avgLate) + ' วัน'}</td><td class="num">${s.maxLate > 0 ? s.maxLate + ' วัน' : '–'}</td><td class="num">${s.lead == null ? '–' : fmt1(s.lead) + ' วัน'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">ยังไม่มีข้อมูล</div>'}
+      <p class="hint" style="margin:10px 0 0">On-time = รับครบ ภายในวันที่ต้องการเรียกเข้า · ช้า (วัน) = วันรับครบ − วันที่ต้องการเรียกเข้า · Lead time = วันรับครบ − วันที่ PR</p></div></section>`;
+  drawDashCharts(R, supOver, supOtd, supLead);
+}
+
+function drawDashCharts(R, supOver, supOtd, supLead) {
+  const CH = DB.charts;
+  // 1) กำหนดของเข้า 14 วัน
+  const labels = ['เลยกำหนด'].concat(R.days.map((d, i) => i === 0 ? 'วันนี้' : dm(d)));
+  const vals = [R.overdue.length].concat(R.upc.map(a => a.length));
+  mkChart(CH, 'cUpc', { type: 'bar', data: { labels, datasets: [{ data: vals, backgroundColor: vals.map((_, i) => i === 0 ? '#d03b3b' : i === 1 ? '#0b0b0b' : '#2a78d6'), borderRadius: 4, maxBarThickness: 26 }] },
+    options: clickable({ maintainAspectRatio: false, plugins: { legend: { display: false },
+      tooltip: { ...tooltipBase, callbacks: { title: it => it[0].dataIndex === 0 ? 'เลยกำหนดแล้ว (ยังไม่ครบ)' : thDate(R.days[it[0].dataIndex - 1]), label: c => ` ${c.parsed.y} รายการ`, footer: () => 'คลิกเพื่อดูรายการ' } } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, border: { display: false }, ticks: { precision: 0 } } } },
+      i => i === 0 ? showList('overdue') : showList('day:' + R.days[i - 1])) });
+  // 2) เกินกำหนด แยก Supplier (stack ตามอายุ)
+  mkChart(CH, 'cOver', { type: 'bar', data: { labels: supOver.map(s => s.name), datasets: AGE.map(b => ({ label: b.label, data: supOver.map(s => s.b[b.k]), backgroundColor: b.color, borderColor: '#fff', borderWidth: { right: 2 }, borderRadius: 4, borderSkipped: false, maxBarThickness: 22 })) },
+    options: clickable({ indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false },
+      tooltip: { ...tooltipBase, mode: 'index', intersect: false, filter: c => c.parsed.x > 0, callbacks: { label: c => ` ${c.dataset.label}: ${c.parsed.x} รายการ`, footer: () => 'คลิกเพื่อดูรายการ' } } },
+      scales: { x: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#efeee9' }, border: { display: false } }, y: { stacked: true, grid: { display: false }, ticks: { font: { weight: '600' } } } } },
+      i => showList('supover:' + supOver[i].name)) });
+  // 3) แนวโน้ม OTD
+  const tr = R.trend, cap = Math.max(100, ...tr.map(x => x.pct || 0));
+  mkChart(CH, 'cTrend', { type: 'bar', data: { labels: tr.map(x => thMon(x.m)), datasets: [
+      { type: 'line', label: 'On-time %', data: tr.map(x => x.pct), borderColor: '#2a78d6', borderWidth: 2, tension: .25, spanGaps: true, pointRadius: 5, pointHoverRadius: 7, pointBackgroundColor: tr.map(x => otdColor(x.pct)), pointBorderColor: '#fff', pointBorderWidth: 2, yAxisID: 'y', order: 0 },
+      { label: 'จำนวนรายการ', data: tr.map(x => x.n), backgroundColor: '#e3e2dc', borderRadius: 4, maxBarThickness: 28, yAxisID: 'y1', order: 1 }] },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, targetLine: { value: OTD_TARGET, axis: 'y', label: `เป้า ${OTD_TARGET}%` },
+        tooltip: { ...tooltipBase, callbacks: { label: c => c.datasetIndex === 0 ? ` On-time: ${c.parsed.y == null ? '–' : c.parsed.y.toFixed(1) + '%'}` : ` รับครบ ${c.parsed.y} รายการ`,
+          footer: it => { const x = tr[it[0].dataIndex]; return x.n ? `ตรงเวลา ${x.ok} / ${x.n}${x.avgLate != null ? ' · ช้าเฉลี่ย ' + fmt1(x.avgLate) + ' วัน' : ''}` : ''; } } } },
+      scales: { x: { grid: { display: false } }, y: { min: 0, max: Math.ceil(cap / 10) * 10, border: { display: false }, ticks: { callback: v => v + '%' } },
+        y1: { position: 'right', beginAtZero: true, grid: { display: false }, border: { display: false }, ticks: { precision: 0 } } } } });
+  // 4) Lead time
+  mkChart(CH, 'cLead', { type: 'bar', data: { labels: supLead.map(s => s.name), datasets: [{ data: supLead.map(s => s.lead), backgroundColor: '#2a78d6', borderRadius: 4, maxBarThickness: 22 }] },
+    options: clickable({ indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, barValue: { enabled: true, values: supLead.map(s => s.lead), format: v => fmt1(v) + ' วัน' },
+      tooltip: { ...tooltipBase, callbacks: { label: c => { const s = supLead[c.dataIndex]; return [` Lead time เฉลี่ย ${fmt1(s.lead)} วัน`, ` จาก ${s.leadN} รายการ`]; } } } },
+      scales: { x: { beginAtZero: true, suggestedMax: Math.max(...supLead.map(s => s.lead)) * 1.25, grid: { color: '#efeee9' }, border: { display: false } }, y: { grid: { display: false }, ticks: { font: { weight: '600' } } } } },
+      i => showList('supdone:' + supLead[i].name)) });
+  // 5) Supplier OTD
+  mkChart(CH, 'cOtd', { type: 'bar', data: { labels: supOtd.map(s => s.name), datasets: [{ data: supOtd.map(s => s.otd), backgroundColor: supOtd.map(s => otdColor(s.otd)), borderRadius: 4, maxBarThickness: 22 }] },
+    options: clickable({ indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, targetLine: { value: OTD_TARGET, axis: 'x', label: `เป้า ${OTD_TARGET}%` },
+      barValue: { enabled: true, values: supOtd.map(s => s.otd), format: v => v.toFixed(1) + '%' },
+      tooltip: { ...tooltipBase, callbacks: { label: c => { const s = supOtd[c.dataIndex]; return [` On-time ${s.otd.toFixed(1)}% (${s.ontime} / ${s.measured} รายการ)`].concat(s.avgLate != null ? [` ช้าเฉลี่ย ${fmt1(s.avgLate)} วัน · ช้าสุด ${s.maxLate} วัน`] : []); } } } },
+      scales: { x: { min: 0, max: 115, grid: { color: '#efeee9' }, border: { display: false }, ticks: { callback: v => v <= 100 ? v + '%' : '' } }, y: { grid: { display: false }, ticks: { font: { weight: '600' } } } } },
+      i => showList('supdone:' + supOtd[i].name)) });
+}
+
+/* ---------- เจาะดูรายการ ---------- */
+function showList(key) {
+  const R = DB.R; let rows = [], title = '';
+  const [k, v] = [key.split(':')[0], key.slice(key.indexOf(':') + 1)];
+  if (k === 'active') { rows = R.active; title = 'รายการค้างทั้งหมด'; }
+  else if (k === 'overdue') { rows = R.overdue.map(o => o.r); title = 'รายการเกินกำหนด'; }
+  else if (k === 'nodue') { rows = R.noDue; title = 'รายการที่ไม่มีวันกำหนดเข้า'; }
+  else if (k === 'in7') { rows = R.upc.slice(0, 7).flat(); title = 'กำหนดเข้า 7 วันข้างหน้า'; }
+  else if (k === 'day') { rows = R.active.filter(r => dueOf(r) === v); title = 'กำหนดเข้า ' + thDate(v); }
+  else if (k === 'age') { const b = AGE.find(x => x.k === v); rows = R.overdue.filter(o => ageBucket(o.age) === b).map(o => o.r); title = 'เกินกำหนด ' + b.label; }
+  else if (k === 'supover') { rows = R.overdue.filter(o => supOf(o.r) === v).map(o => o.r); title = 'เกินกำหนด · ' + v; }
+  else if (k === 'supdone') { rows = R.done.filter(r => supOf(r) === v); title = `รับครบ ${DB.months} เดือน · ${v}`; }
+  else if (k === 'sup') { rows = R.active.filter(r => supOf(r) === v).concat(R.done.filter(r => supOf(r) === v)); title = v; }
+  const t = R.t, done = k === 'supdone';
+  const body = rows.length ? `<div class="tbl-wrap" style="max-height:60vh"><table><thead><tr><th>PR</th><th class="c">#</th><th>รายการ</th><th>PO / Supplier</th><th>${done ? 'วันที่ต้องการ' : 'กำหนดเข้า'}</th><th class="num">${done ? 'รับครบ' : 'ค้าง'}</th><th>สถานะ</th></tr></thead><tbody>${rows.map(r => {
+      const due = dueOf(r), age = due && ACTIVE.includes(r.status) ? dayDiff(due, t) : null;
+      return `<tr class="click" data-open="${r.id}"><td class="prno">${esc(r.pr_no)}</td><td class="c"><span class="lno">${r.line_no}</span></td><td class="wrap"><b>${esc(r.item_name)}</b></td>
+        <td class="wrap sup">${r.po_no ? `<b>${esc(r.po_no)}</b>` : '<span class="muted">ยังไม่ออก PO</span>'}<br><small class="muted">${esc(supOf(r))}</small></td>
+        <td>${done ? thDate(r.required_date) : due ? thDate(due) + (age > 0 ? `<br><small class="neg">เลย ${age} วัน</small>` : '') : '<span class="muted">–</span>'}</td>
+        <td class="num">${done ? thDate(r.last_received) + (r.days_late > 0 ? `<br><small class="neg">ช้า ${r.days_late} วัน</small>` : r.days_late != null ? '<br><small class="pos">ตรงเวลา</small>' : '') : fmtN(r.remaining_qty) + ' <small class="muted">' + esc(r.unit) + '</small>'}</td>
+        <td class="st">${stBadge(r)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">ไม่มีรายการ</div>';
+  openModal(`${title} (${rows.length})`, body, '<span class="muted" style="font-size:11.5px">คลิกแถวเพื่อดูรายละเอียด</span><span style="flex:1"></span><button class="btn" data-close>ปิด</button>', true);
+}
+function onDashClick(e) {
+  const o = e.target.closest('[data-open]'); if (o) return openDetail(Number(o.dataset.open));
+  const l = e.target.closest('[data-list]'); if (l) return showList(l.dataset.list);
+}
+
+/* ---------- Chart.js helpers ---------- */
+let CHART_OK = false, CHART_FAILED = false;
+const tooltipBase = { backgroundColor: '#0b0b0b', titleColor: '#fff', bodyColor: '#f0efec', footerColor: '#c3c2b7', padding: 10, cornerRadius: 8, boxPadding: 4, usePointStyle: true };
+const targetLinePlugin = {
+  id: 'targetLine',
+  afterDatasetsDraw(chart, _a, o) {
+    if (!o || o.value == null) return;
+    const { ctx, chartArea: ca } = chart, ax = o.axis || 'y', sc = chart.scales[ax]; if (!sc) return;
+    const px = sc.getPixelForValue(o.value);
+    ctx.save(); ctx.strokeStyle = '#52514e'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath();
+    if (ax === 'y') { ctx.moveTo(ca.left, px); ctx.lineTo(ca.right, px); } else { ctx.moveTo(px, ca.top); ctx.lineTo(px, ca.bottom); }
+    ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#52514e'; ctx.font = '600 11px ' + Chart.defaults.font.family;
+    if (ax === 'y') { ctx.textAlign = 'right'; ctx.fillText(o.label, ca.right - 4, px - 5); } else { ctx.textAlign = 'left'; ctx.fillText(o.label, px + 4, ca.bottom - 6); }
+    ctx.restore();
+  }
+};
+const barValuePlugin = {
+  id: 'barValue',
+  afterDatasetsDraw(chart, _a, o) {
+    if (!o || !o.enabled) return;
+    const { ctx } = chart; ctx.save(); ctx.font = '600 11.5px ' + Chart.defaults.font.family; ctx.fillStyle = '#0b0b0b'; ctx.textBaseline = 'middle';
+    chart.getDatasetMeta(0).data.forEach((el, i) => { const v = o.values[i]; if (v == null) return; ctx.textAlign = 'left'; ctx.fillText(o.format(v), Math.min(el.x + 6, chart.chartArea.right - 56), el.y); });
+    ctx.restore();
+  }
+};
+function setupCharts() {
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  Chart.defaults.font.size = 11.5; Chart.defaults.color = '#52514e'; Chart.defaults.borderColor = '#e1e0d9';
+  Chart.register(targetLinePlugin, barValuePlugin);
+  CHART_OK = true;
+}
+function clickable(opts, fn) {
+  opts.onClick = (e, els) => { if (els && els.length) { const i = els[0].index; setTimeout(() => fn(i), 0); } };
+  opts.onHover = (e, els) => { if (e.native) e.native.target.style.cursor = els && els.length ? 'pointer' : 'default'; };
+  return opts;
+}
+function mkChart(store, id, config) {
+  const c = $(id); if (!c) return;
+  if (!CHART_OK) { if (CHART_FAILED && !c.parentElement.querySelector('.nochart')) c.parentElement.insertAdjacentHTML('beforeend', '<div class="empty nochart" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">โหลดกราฟไม่ได้ — เครือข่ายบล็อก CDN ของ Chart.js (ตัวเลข/ตารางยังใช้งานได้)</div>'); return; }
+  if (store[id]) store[id].destroy();
+  store[id] = new Chart(c, config);
+}
+function resetDashCharts() { Object.keys(DB.charts).forEach(k => { try { DB.charts[k].destroy(); } catch (e) {} delete DB.charts[k]; }); }
+window.__chartReady.then(ok => {
+  if (!ok) { CHART_FAILED = true; if (APP.page === 'dash') renderDash(); return; }
+  setupCharts();
+  if (APP.page === 'dash' && DB.rows) renderDash();
+});
+
+/* =====================================================================
    Events + Boot
    ===================================================================== */
 document.addEventListener('click', e => {
@@ -1033,6 +1363,7 @@ async function boot() {
   $('btnOut').onclick = async () => { if (await askConfirm('ออกจากระบบ', 'ต้องการออกจากระบบหรือไม่?', 'ออกจากระบบ')) { await sb.auth.signOut(); location.reload(); } };
   document.querySelectorAll('.edit-only').forEach(el => el.hidden = !APP.canEdit);
   buildTrack();
+  buildDash();
   if (APP.canEdit) { buildCreate(); loadSuppliers(); }
   $('footR').textContent = window.__BUILD;
   go('track');
