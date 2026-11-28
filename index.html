@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>
 /* ดัก error ทุกชนิด: แสดงสาเหตุบนหน้าจอแทนการหมุนค้าง */
-window.__BUILD = 'SMC PR/PO Tracking v1.1 (Supabase)';
+window.__BUILD = 'SMC PR/PO Tracking v1.2 (Supabase)';
 window.__errs = [];
 window.__showFatal = function () {
   var o = document.getElementById('bootMsg');
@@ -349,6 +349,14 @@ h4.subh{margin:18px 0 6px;font-size:12px;color:var(--ink-2);font-weight:600}
 .toplist .tl small{color:var(--ink-3);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kpi.click{cursor:pointer}
 @media print{.chartbox{break-inside:avoid}}
+/* history / trash */
+details.hist summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+details.hist summary::-webkit-details-marker{display:none}
+details.hist summary h4{margin:0}
+details.hist summary::after{content:"แสดง ▾";margin-left:auto;font-size:11.5px;color:var(--actual);font-weight:600}
+details.hist[open] summary::after{content:"ซ่อน ▴"}
+.diff{font-size:12px;line-height:1.6}
+.linkish{color:var(--actual);cursor:pointer;text-decoration:underline dotted}
 @media print{
   .sidebar,.scrim,.burger,.hactions,.modal,.toasts,.bulkbar,.pager .btn{display:none!important}
   .content{margin-left:0} header{position:static}
@@ -380,6 +388,10 @@ h4.subh{margin:18px 0 6px;font-size:12px;color:var(--ink-2);font-weight:600}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/></svg>
       สร้าง / เพิ่ม PR
     </button>
+    <button class="nav-item edit-only" data-page="log">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+      ประวัติ & ถังขยะ <span class="nav-badge" id="navTrash"></span>
+    </button>
   </nav>
   <div class="sb-foot">
     <div class="sb-user" id="sbUser"></div>
@@ -393,6 +405,7 @@ h4.subh{margin:18px 0 6px;font-size:12px;color:var(--ink-2);font-weight:600}
   <section class="page" id="page-track" hidden></section>
   <section class="page" id="page-dash" hidden></section>
   <section class="page" id="page-create" hidden></section>
+  <section class="page" id="page-log" hidden></section>
   <footer><span>SMC · PR / PO Tracking</span><span id="footR"></span></footer>
 </div>
 
@@ -496,6 +509,7 @@ const SVG = {
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
   print:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+  undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>',
   target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
   truck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>'
 };
@@ -555,9 +569,15 @@ function dlg(opts) {
     $('dCancel').textContent = opts.cancel || 'ยกเลิก';
     $('dCancel').style.display = opts.cancel === false ? 'none' : '';
     $('dlg').hidden = false;
-    const done = v => { $('dlg').hidden = true; $('dOk').onclick = $('dCancel').onclick = null; resolve(v); };
+    const done = v => { $('dlg').hidden = true; $('dOk').onclick = $('dCancel').onclick = null; $('dBody').onkeydown = null; resolve(v); };
     $('dCancel').onclick = () => done(false);
-    $('dOk').onclick = () => done(true);
+    $('dOk').onclick = async () => {
+      if (!opts.onOk) return done(true);
+      $('dErr').textContent = '';
+      try { const r = await opts.onOk(); if (r !== false) done(r === undefined ? true : r); } catch (e) { $('dErr').textContent = errMsg(e); }
+    };
+    $('dBody').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') $('dOk').click(); };
+    const first = $('dBody').querySelector('input'); if (first) setTimeout(() => first.focus(), 30);
   });
 }
 const askConfirm = (title, body, ok, danger) => dlg({ title, body: `<p style="margin:0;line-height:1.6">${body}</p>`, ok: ok || 'ยืนยัน', danger });
@@ -619,13 +639,14 @@ function headerHtml(title, subId, sub, actions, filters) {
 const loaderHtml = msg => `<div class="empty"><div class="loader"><div class="ring"></div><div>${esc(msg)}</div></div></div>`;
 const errHtml = (title, e) => `<div class="errbox"><h3>${esc(title)}</h3><div style="color:var(--ink-2);white-space:pre-wrap">${esc(errMsg(e))}</div></div>`;
 function go(page) {
-  if (page === 'create' && !APP.canEdit) page = 'track';
+  if ((page === 'create' || page === 'log') && !APP.canEdit) page = 'track';
   APP.page = page;
   document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== 'page-' + page);
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   closeDrawer(); window.scrollTo(0, 0);
   if (page === 'track') refreshTrack();
   if (page === 'dash') loadDash(false);
+  if (page === 'log') loadLog();
   if (page === 'create') { const el = $('cPrNo'); if (el) el.focus(); }
 }
 function closeDrawer() { $('sidebar').classList.remove('open'); $('scrim').classList.remove('show'); }
@@ -768,10 +789,10 @@ async function openDetail(id) {
   openModal('กำลังโหลด…', loaderHtml('กำลังโหลดรายละเอียด…'), '', true);
   const [it, dv, at] = await Promise.all([
     sb.from('v_items').select('*').eq('id', id).single(),
-    sb.from('deliveries').select('*').eq('pr_item_id', id).order('received_date').order('id'),
-    sb.from('attachments').select('*').eq('pr_item_id', id).order('created_at')
+    sb.from('deliveries').select('*').eq('pr_item_id', id).is('deleted_at', null).order('received_date').order('id'),
+    sb.from('attachments').select('*').eq('pr_item_id', id).is('deleted_at', null).order('created_at')
   ]);
-  if (it.error) { $('mBody').innerHTML = errHtml('โหลดรายละเอียดไม่สำเร็จ', it.error); $('mFoot').innerHTML = '<span style="flex:1"></span><button class="btn" data-close>ปิด</button>'; return; }
+  if (it.error) { $('mBody').innerHTML = it.error.code === 'PGRST116' ? `<div class="empty">รายการนี้ถูกลบแล้ว — กู้คืนได้ที่เมนู <b>ประวัติ & ถังขยะ</b></div>` : errHtml('โหลดรายละเอียดไม่สำเร็จ', it.error); $('mFoot').innerHTML = '<span style="flex:1"></span><button class="btn" data-close>ปิด</button>'; return; }
   const r = it.data, dels = dv.data || [], atts = at.data || [], E = APP.canEdit;
   D.id = id; D.row = r; D.photos = atts;
   const pct = Math.min(100, Number(r.received_qty) / Number(r.qty) * 100);
@@ -814,9 +835,11 @@ async function openDetail(id) {
         <label class="btn ${upOk ? '' : 'disabled'}">${SVG.camera}ถ่ายรูป<input type="file" accept="image/*" capture="environment" hidden data-pick></label>
         <label class="btn ${upOk ? '' : 'disabled'}">${SVG.image}เลือกรูป<input type="file" accept="image/*" multiple hidden data-pick></label>
         <span class="hint" id="upMsg" style="margin:0">${upOk ? 'ย่อรูปอัตโนมัติก่อนอัปโหลด · เก็บใน Google Drive' : 'ยังไม่ได้ตั้งค่าระบบอัปโหลดรูป (GAS_UPLOAD_URL)'}</span></div>` : ''}
-    </div>`;
-  openModal(`PR ${r.pr_no} · รายการที่ ${r.line_no}`, body, `<span class="muted" style="font-size:11.5px">${r.updated_at ? 'แก้ไขล่าสุด ' + thDate(String(r.updated_at).slice(0, 10)) : ''}</span><span style="flex:1"></span><button class="btn" data-close>ปิด</button>`, true, stBadge(r));
+    </div>
+    ${E ? `<details class="dblock hist" id="dHist"><summary><h4>${SVG.clock}ประวัติการแก้ไขรายการนี้</h4></summary><div class="tbl-wrap" id="dHistBody" style="margin-top:10px">${loaderHtml('กำลังโหลด…')}</div></details>` : ''}`;
+  openModal(`PR ${r.pr_no} · รายการที่ ${r.line_no}`, body, `${E ? `<button class="btn danger-o" data-act="delItem">${SVG.trash}ลบรายการ</button><button class="btn danger-o" data-act="delPr">${SVG.trash}ลบทั้ง PR</button>` : ''}<span class="muted" style="font-size:11.5px">${r.updated_at ? 'แก้ไขล่าสุด ' + thDate(String(r.updated_at).slice(0, 10)) : ''}</span><span style="flex:1"></span><button class="btn" data-close>ปิด</button>`, true, stBadge(r));
   $('mBody').querySelectorAll('img[data-id]').forEach(img => loadImg(img, img.dataset.id, 320));
+  const hs = $('dHist'); if (hs) hs.addEventListener('toggle', () => { if (hs.open && !hs.dataset.loaded) { hs.dataset.loaded = 1; loadItemHistory(id); } });
 }
 $('modal').addEventListener('click', async e => {
   const t = e.target;
@@ -827,20 +850,36 @@ $('modal').addEventListener('click', async e => {
   if (a === 'editPo') return poForm([D.id], D.row);
   if (a === 'addDel') return addDelivery(act);
   if (a === 'back') return openDetail(D.id);
+  if (a === 'delItem') {
+    const r = D.row;
+    const reason = await askReason('ลบรายการ', `ย้าย <b>PR ${esc(r.pr_no)} · รายการที่ ${r.line_no} “${esc(r.item_name)}”</b> ไปถังขยะ? รวมถึงข้อมูล PO, ของเข้า และรูปของรายการนี้ <small class="muted">(กู้คืนได้)</small>`, true);
+    if (reason === null) return;
+    if (await softDelete('pr_items', r.id, reason)) { closeModal(); toast('ลบรายการแล้ว · กู้คืนได้ที่ ประวัติ & ถังขยะ'); refreshTrack(); }
+    return;
+  }
+  if (a === 'delPr') {
+    const r = D.row;
+    const { count } = await sb.from('v_items').select('id', { count: 'exact', head: true }).eq('pr_id', r.pr_id);
+    const reason = await askReason('ลบทั้ง PR', `ย้าย <b>PR ${esc(r.pr_no)} ทั้งใบ (${count ?? '?'} รายการ)</b> ไปถังขยะ? <small class="muted">(กู้คืนได้ทั้งใบ)</small>`, true, 'ลบทั้ง PR');
+    if (reason === null) return;
+    if (await softDelete('pr_headers', r.pr_id, reason)) { closeModal(); toast(`ลบ PR ${r.pr_no} แล้ว · กู้คืนได้ที่ ประวัติ & ถังขยะ`); refreshTrack(); }
+    return;
+  }
+  const rv = t.closest('[data-revert]'); if (rv) return revertAudit(Number(rv.dataset.revert), () => openDetail(D.id));
   const dd = t.closest('[data-deldel]');
   if (dd) {
-    if (!await askConfirm('ลบรอบรับของ', 'ลบรายการรับของรอบนี้? <br><small class="muted">ข้อมูลเดิมถูกเก็บไว้ใน Audit log</small>', 'ลบ', true)) return;
-    const { error } = await sb.from('deliveries').delete().eq('id', Number(dd.dataset.deldel));
-    if (error) return toast(errMsg(error), 'err');
-    toast('ลบรอบรับของแล้ว'); openDetail(D.id); refreshTrack(); return;
+    const reason = await askReason('ลบรอบรับของ', 'ย้ายรอบรับของนี้ไปถังขยะ? ยอดรับจะถูกหักออก <small class="muted">(กู้คืนได้)</small>', false);
+    if (reason === null) return;
+    if (await softDelete('deliveries', Number(dd.dataset.deldel), reason)) { toast('ลบรอบรับของแล้ว · กู้คืนได้ที่ ประวัติ & ถังขยะ'); openDetail(D.id); refreshTrack(); }
+    return;
   }
   const da = t.closest('[data-delatt]');
   if (da) {
     e.stopPropagation();
-    if (!await askConfirm('เอารูปออก', 'เอารูปนี้ออกจากรายการ? <br><small class="muted">ไฟล์ใน Google Drive ยังอยู่</small>', 'เอาออก', true)) return;
-    const { error } = await sb.from('attachments').delete().eq('id', Number(da.dataset.delatt));
-    if (error) return toast(errMsg(error), 'err');
-    toast('เอารูปออกแล้ว'); openDetail(D.id); refreshTrack(); return;
+    const reason = await askReason('เอารูปออก', 'ย้ายรูปนี้ไปถังขยะ? <small class="muted">(กู้คืนได้ · ไฟล์ใน Google Drive ยังอยู่)</small>', false, 'เอาออก');
+    if (reason === null) return;
+    if (await softDelete('attachments', Number(da.dataset.delatt), reason)) { toast('เอารูปออกแล้ว · กู้คืนได้ที่ ประวัติ & ถังขยะ'); openDetail(D.id); refreshTrack(); }
+    return;
   }
   const lb = t.closest('[data-lb]');
   if (lb && !lb.classList.contains('broken')) openLB(Number(lb.dataset.lb));
@@ -901,8 +940,14 @@ function poForm(ids, cur) {
       <div class="fld"><label for="poSup">Supplier</label><input id="poSup" class="inp" list="dlSup" maxlength="200" value="${esc(cur.supplier_name || '')}" placeholder="พิมพ์เพื่อค้นหา หรือพิมพ์ชื่อใหม่" autocomplete="off"></div>
       <div class="fld"><label for="poRmk">หมายเหตุ</label><textarea id="poRmk" class="inp" rows="2" maxlength="1000">${esc(cur.po_remark || '')}</textarea></div>
     </div><p class="hint">Supplier ที่ยังไม่มีในระบบจะถูกเพิ่มเข้ารายชื่อให้อัตโนมัติ</p>`,
-    `${multi ? '<button class="btn" data-close>ยกเลิก</button>' : `<button class="btn" data-act="back">${SVG.left}กลับ</button>`}<span style="flex:1"></span><button class="btn primary" id="poSave">${SVG.save}บันทึก</button>`);
+    `${multi ? '<button class="btn" data-close>ยกเลิก</button>' : `<button class="btn" data-act="back">${SVG.left}กลับ</button>`}${!multi && cur.po_no ? `<button class="btn danger-o" id="poClear">${SVG.trash}ล้างข้อมูล PO</button>` : ''}<span style="flex:1"></span><button class="btn primary" id="poSave">${SVG.save}บันทึก</button>`);
   $('poNo').focus();
+  if ($('poClear')) $('poClear').onclick = async () => {
+    if (!await askConfirm('ล้างข้อมูล PO', `ล้างเลข PO <b>${esc(cur.po_no)}</b>, Supplier และวันเรียกเข้าได้จริง ออกจากรายการนี้?<br><small class="muted">ย้อนค่ากลับได้จาก “ประวัติการแก้ไข”</small>`, 'ล้าง PO', true)) return;
+    const { error } = await sb.rpc('assign_po', { p_item_ids: ids, p_po_no: '', p_supplier: '', p_confirmed_date: null, p_po_remark: '' });
+    if (error) return toast(errMsg(error), 'err');
+    toast('ล้างข้อมูล PO แล้ว · ย้อนค่ากลับได้จากประวัติ'); openDetail(ids[0]); refreshTrack();
+  };
   $('poSave').onclick = () => busy($('poSave'), async () => {
     const po = $('poNo').value.trim();
     if (!po) return showErrors('ตรวจข้อมูลก่อนบันทึก', ['กรุณาระบุเลข PO']);
@@ -1336,6 +1381,170 @@ window.__chartReady.then(ok => {
 });
 
 /* =====================================================================
+   ประวัติ & ถังขยะ
+   ===================================================================== */
+const TBL = { pr_headers: 'PR', pr_items: 'รายการ', deliveries: 'ของเข้า', attachments: 'รูป', suppliers: 'Supplier' };
+const FIELD = { pr_no: 'เลข PR', pr_date: 'วันที่ PR', item_name: 'รายการ', qty: 'จำนวน', unit: 'หน่วย', required_date: 'วันที่ต้องการ', remark_sap: 'Remark SAP',
+  po_no: 'PO', supplier_id: 'Supplier', confirmed_date: 'วันเรียกเข้าได้จริง', po_remark: 'หมายเหตุ PO', cancelled: 'ยกเลิก',
+  received_date: 'วันที่รับ', remark: 'หมายเหตุ', name: 'ชื่อ', active: 'ใช้งาน', file_name: 'ไฟล์' };
+const SKIP = new Set(['id', 'created_at', 'updated_at', 'created_by', 'deleted_at', 'deleted_by', 'delete_reason', 'pr_id', 'pr_item_id', 'line_no', 'drive_file_id']);
+const SUP = { map: {}, at: 0 };
+async function loadSupMap(force) {
+  if (!force && Date.now() - SUP.at < 60000) return;
+  const { data } = await sb.from('suppliers').select('id, name').limit(5000);
+  SUP.map = {}; (data || []).forEach(s => { SUP.map[s.id] = s.name; }); SUP.at = Date.now();
+}
+const thDateTime = ts => ts ? new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(ts)) : '–';
+function fmtVal(k, v) {
+  if (v == null || v === '') return '–';
+  if (/_date$/.test(k)) return thDate(v);
+  if (k === 'supplier_id') return SUP.map[v] || '#' + v;
+  if (k === 'cancelled' || k === 'active') return v ? 'ใช่' : 'ไม่';
+  if (k === 'qty') return fmtN(v);
+  return String(v);
+}
+function diffOf(o, n) {
+  return Object.keys(Object.assign({}, o, n)).filter(k => !SKIP.has(k) && JSON.stringify((o || {})[k] ?? null) !== JSON.stringify((n || {})[k] ?? null))
+    .map(k => ({ k, from: fmtVal(k, (o || {})[k]), to: fmtVal(k, (n || {})[k]) }));
+}
+function describeAudit(a) {
+  const o = a.old_data || {}, n = a.new_data || {}, T = a.table_name;
+  const wasDel = !!o.deleted_at, isDel = !!n.deleted_at;
+  if (a.action === 'UPDATE' && !wasDel && isDel) return { kind: 'delete', label: 'ลบ', cls: 'critical', icon: '✕', detail: n.delete_reason ? 'เหตุผล: ' + esc(n.delete_reason) : '<span class="muted">ไม่ระบุเหตุผล</span>' };
+  if (a.action === 'UPDATE' && wasDel && !isDel) return { kind: 'restore', label: 'กู้คืน', cls: 'good', icon: '↺', detail: '<span class="muted">กู้คืนจากถังขยะ</span>' };
+  if (a.action === 'INSERT') {
+    const lab = { pr_headers: 'สร้าง PR', pr_items: 'เพิ่มรายการ', deliveries: 'บันทึกของเข้า', attachments: 'แนบรูป', suppliers: 'เพิ่ม Supplier' }[T] || 'เพิ่ม';
+    const det = T === 'pr_headers' ? 'PR ' + esc(n.pr_no) + (n.pr_date ? ' · วันที่ ' + thDate(n.pr_date) : '')
+      : T === 'pr_items' ? `${esc(n.item_name)} · ${fmtN(n.qty)} ${esc(n.unit)}${n.required_date ? ' · ต้องการ ' + thDate(n.required_date) : ''}`
+      : T === 'deliveries' ? `รับ ${fmtN(n.qty)} · ${thDate(n.received_date)}${n.remark ? ' · ' + esc(n.remark) : ''}`
+      : T === 'attachments' ? esc(n.file_name || 'รูป') : esc(n.name || '');
+    return { kind: 'insert', label: lab, cls: 'info', icon: '+', detail: det };
+  }
+  if (a.action === 'DELETE') return { kind: 'purge', label: 'ลบถาวร', cls: 'critical', icon: '✕', detail: '<span class="muted">ลบถาวรโดย Admin</span>' };
+  const df = diffOf(o, n);
+  return { kind: 'edit', label: 'แก้ไข', cls: 'warning', icon: '!', diff: df,
+    detail: df.length ? df.map(x => `<div><b>${esc(FIELD[x.k] || x.k)}</b>: <span class="muted">${esc(x.from)}</span> → ${esc(x.to)}</div>`).join('') : '<span class="muted">ไม่มีการเปลี่ยนค่า</span>' };
+}
+const canRevert = (a, d) => APP.canEdit && a.table_name === 'pr_items' && d.kind === 'edit' && d.diff && d.diff.length;
+function auditRows(list, withRef) {
+  return list.map(a => {
+    const d = describeAudit(a);
+    const ref = withRef ? `<td class="wrap">${a.pr_no ? `<span class="prno">${esc(a.pr_no)}</span>` : ''}${a.line_no ? ` <span class="lno">${a.line_no}</span>` : ''}${a.item_name ? `<br><small class="${a.item_id ? 'linkish' : ''}" ${a.item_id ? `data-open="${a.item_id}"` : ''}>${esc(a.item_name)}</small>` : a.table_name === 'suppliers' ? '<small class="muted">Master Supplier</small>' : ''}</td>` : '';
+    return `<tr><td>${thDateTime(a.changed_at)}</td><td>${esc(a.changed_by_name)}</td>
+      <td><span class="badge s-${d.cls}"><i>${d.icon}</i>${d.label}</span><br><small class="muted">${TBL[a.table_name] || esc(a.table_name)}</small></td>${ref}
+      <td class="wrap diff">${d.detail}</td>
+      <td>${canRevert(a, d) ? `<button class="btn sm" data-revert="${a.id}" title="เปลี่ยนค่ากลับเป็นค่าก่อนการแก้ไขนี้">${SVG.undo}ย้อนค่า</button>` : ''}</td></tr>`;
+  }).join('');
+}
+async function revertAudit(id, after) {
+  const { data: a, error } = await sb.from('v_audit').select('*').eq('id', id).single();
+  if (error) return toast(errMsg(error), 'err');
+  const d = describeAudit(a);
+  if (!await askConfirm('ย้อนค่ากลับ', `เปลี่ยนค่าของ <b>${esc(a.item_name || '')}</b> กลับเป็นค่าก่อนแก้ไขเมื่อ ${thDateTime(a.changed_at)}:<div class="diff" style="margin-top:8px">${d.diff.map(x => `<div><b>${esc(FIELD[x.k] || x.k)}</b>: ${esc(x.to)} → <b>${esc(x.from)}</b></div>`).join('')}</div><small class="muted">ถ้ามีการแก้ช่องเดียวกันหลังจากนั้น ค่าล่าสุดจะถูกทับ · การย้อนค่าจะถูกบันทึกในประวัติด้วย</small>`, 'ย้อนค่ากลับ')) return;
+  const { error: e2 } = await sb.rpc('revert_item_change', { p_audit_id: id });
+  if (e2) return toast(errMsg(e2), 'err');
+  toast('ย้อนค่ากลับแล้ว'); refreshTrack(); if (after) after();
+}
+
+const LG = { tab: 'trash', q: '', tbl: '', page: 0, total: 0 };
+function buildLog() {
+  $('page-log').innerHTML = headerHtml('ประวัติ & ถังขยะ', 'lSub', 'กู้คืนข้อมูลที่ลบ · ดูว่าใครแก้อะไร เมื่อไหร่ · ย้อนค่าที่แก้ผิด',
+    `<button class="btn" id="lRefresh" title="ดึงข้อมูลล่าสุด">${SVG.refresh}<span class="hide-sm">รีเฟรช</span></button>`,
+    `<div class="fgroup"><label>แสดง</label><div class="seg" id="lTab"><button data-t="trash" class="on">ถังขยะ <span id="lTrashN"></span></button><button data-t="audit">ประวัติทั้งหมด</button></div></div>
+     <div class="fgroup search"><label for="lQ">ค้นหาเลข PR</label>${SVG.search}<input id="lQ" class="ctrl" type="search" placeholder="เลข PR…"></div>
+     <div class="fgroup" id="lTblWrap" hidden><label for="lTbl">ประเภท</label><select id="lTbl" class="ctrl"><option value="">ทั้งหมด</option><option value="pr_headers">PR</option><option value="pr_items">รายการ / PO</option><option value="deliveries">ของเข้า</option><option value="attachments">รูป</option><option value="suppliers">Supplier</option></select></div>`) +
+    `<main><div class="info" id="lInfo">${SVG.info}<div></div></div>
+      <section class="card mt"><div class="tbl-wrap" id="lBody">${loaderHtml('กำลังโหลด…')}</div>
+      <div class="pager" id="lPager" hidden><span id="lPgInfo"></span><div style="display:flex;gap:6px"><button class="btn sm" id="lPrev">${SVG.left}ก่อนหน้า</button><button class="btn sm" id="lNext">ถัดไป${SVG.right}</button></div></div></section></main>`;
+  $('lRefresh').onclick = () => busy($('lRefresh'), loadLog);
+  $('lTab').onclick = e => { const b = e.target.closest('button'); if (!b) return; LG.tab = b.dataset.t; LG.page = 0; $('lTab').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); loadLog(); };
+  $('lQ').oninput = debounce(e => { LG.q = e.target.value.trim(); LG.page = 0; loadLog(); }, 300);
+  $('lTbl').onchange = e => { LG.tbl = e.target.value; LG.page = 0; loadLog(); };
+  $('lPrev').onclick = () => { if (LG.page > 0) { LG.page--; loadLog(); } };
+  $('lNext').onclick = () => { LG.page++; loadLog(); };
+  $('lBody').addEventListener('click', async e => {
+    const rs = e.target.closest('[data-restore]');
+    if (rs) {
+      const [tbl, id] = rs.dataset.restore.split(':');
+      if (!await askConfirm('กู้คืน', `กู้คืน${TBL[tbl] ? ' ' + TBL[tbl] : ''}นี้กลับมาใช้งาน?`, 'กู้คืน')) return;
+      await busy(rs, async () => {
+        const { error } = await sb.rpc('restore_record', { p_table: tbl, p_id: Number(id) });
+        if (error) return toast(errMsg(error), 'err');
+        toast('กู้คืนแล้ว'); loadLog(); refreshTrack(); loadTrashCount();
+      });
+      return;
+    }
+    const rv = e.target.closest('[data-revert]'); if (rv) return revertAudit(Number(rv.dataset.revert), loadLog);
+    const op = e.target.closest('[data-open]'); if (op) openDetail(Number(op.dataset.open));
+  });
+}
+async function loadTrashCount() {
+  if (!APP.canEdit) return;
+  const { count } = await sb.from('v_trash').select('id', { count: 'exact', head: true });
+  const nb = $('navTrash'); if (nb) nb.textContent = count || '';
+  const ln = $('lTrashN'); if (ln) ln.textContent = count ? '(' + count + ')' : '';
+}
+async function loadLog() {
+  const box = $('lBody'), q = LG.q.replace(/[,()*%\\]/g, ' ').trim();
+  $('lTblWrap').hidden = LG.tab !== 'audit';
+  box.innerHTML = loaderHtml('กำลังโหลด…');
+  await loadSupMap();
+  if (LG.tab === 'trash') {
+    $('lInfo').lastElementChild.innerHTML = 'ข้อมูลที่ลบจะอยู่ที่นี่และ<b>กู้คืนได้เสมอ</b> · ถ้าลบทั้ง PR ให้กู้คืน PR — รายการข้างในจะกลับมาด้วย · การลบถาวรทำได้เฉพาะ Admin ใน Supabase';
+    let qq = sb.from('v_trash').select('*').order('deleted_at', { ascending: false }).limit(500);
+    if (q) qq = qq.ilike('pr_no', `%${q}%`);
+    const { data, error } = await qq;
+    $('lPager').hidden = true;
+    if (error) { box.innerHTML = errHtml('โหลดถังขยะไม่สำเร็จ', error); return; }
+    loadTrashCount();
+    box.innerHTML = data.length ? `<table><thead><tr><th>ประเภท</th><th>PR</th><th>รายการ</th><th>รายละเอียด</th><th>ลบเมื่อ</th><th>เหตุผล</th><th></th></tr></thead><tbody>${data.map(x => `
+      <tr><td><span class="badge s-na">${TBL[x.tbl] || esc(x.tbl)}</span></td><td class="prno">${esc(x.pr_no)}</td>
+        <td class="wrap">${x.line_no ? `<span class="lno">${x.line_no}</span> ` : ''}${esc(x.item_name || (x.tbl === 'pr_headers' ? 'ทั้งใบ' : ''))}</td>
+        <td class="wrap">${esc(String(x.info || '').split(' |')[0])}</td>
+        <td>${thDateTime(x.deleted_at)}<br><small class="muted">โดย ${esc(x.deleted_by_name)}</small></td>
+        <td class="wrap">${x.delete_reason ? esc(x.delete_reason) : '<span class="muted">–</span>'}</td>
+        <td>${x.parent_deleted ? '<small class="muted">กู้คืน PR / รายการ<br>ต้นทางก่อน</small>' : `<button class="btn sm" data-restore="${x.tbl}:${x.id}">${SVG.undo}กู้คืน</button>`}</td></tr>`).join('')}</tbody></table>`
+      : `<div class="empty">${q ? 'ไม่พบในถังขยะ' : 'ถังขยะว่าง'}</div>`;
+    $('lSub').textContent = `ถังขยะ ${data.length} รายการ`;
+    return;
+  }
+  $('lInfo').lastElementChild.innerHTML = 'ทุกการเพิ่ม / แก้ไข / ลบ / กู้คืน ถูกบันทึกอัตโนมัติ (แก้ไขย้อนหลังไม่ได้) · ปุ่ม <b>ย้อนค่า</b> ใช้กับการแก้ไขรายการ เช่น ล้าง PO หรือแก้จำนวนผิด';
+  const from = LG.page * 50;
+  let qq = sb.from('v_audit').select('*', { count: 'exact' }).order('changed_at', { ascending: false }).order('id', { ascending: false });
+  if (LG.tbl) qq = qq.eq('table_name', LG.tbl);
+  if (q) qq = qq.ilike('pr_no', `%${q}%`);
+  const { data, error, count } = await qq.range(from, from + 49);
+  if (error) { box.innerHTML = errHtml('โหลดประวัติไม่สำเร็จ', error); return; }
+  LG.total = count || 0;
+  box.innerHTML = data.length ? `<table><thead><tr><th>เวลา</th><th>ผู้ทำ</th><th>การกระทำ</th><th>PR / รายการ</th><th>รายละเอียด</th><th></th></tr></thead><tbody>${auditRows(data, true)}</tbody></table>` : '<div class="empty">ไม่พบประวัติ</div>';
+  const to = Math.min(from + 50, LG.total);
+  $('lPager').hidden = !LG.total; $('lPgInfo').textContent = `แสดง ${fmtN(from + 1)}–${fmtN(to)} จาก ${fmtN(LG.total)} รายการ`;
+  $('lPrev').disabled = LG.page === 0; $('lNext').disabled = to >= LG.total;
+  $('lSub').textContent = `ประวัติ ${fmtN(LG.total)} รายการ`;
+}
+
+/* ---------- ลบ (ย้ายไปถังขยะ) ---------- */
+async function askReason(title, body, required, okText) {
+  const r = await dlg({ title, danger: true, ok: okText || 'ลบ',
+    body: `<p style="margin:0;line-height:1.6">${body}</p><div class="fld" style="margin:12px 0 4px"><label for="dReason">เหตุผล${required ? ' *' : ' (ถ้ามี)'}</label><input id="dReason" class="inp" maxlength="300" placeholder="เช่น คีย์ผิด / ยกเลิกการสั่งซื้อ / ซ้ำ"></div>`,
+    onOk: () => { const v = $('dReason').value.trim(); if (required && !v) { $('dErr').textContent = 'กรุณาระบุเหตุผลการลบ'; return false; } return { reason: v }; } });
+  return r && r.reason !== undefined ? r.reason : null;
+}
+async function softDelete(tbl, id, reason) {
+  const { error } = await sb.rpc('soft_delete', { p_table: tbl, p_id: id, p_reason: reason || null });
+  if (error) { toast(errMsg(error), 'err'); return false; }
+  loadTrashCount();
+  return true;
+}
+async function loadItemHistory(id) {
+  const box = $('dHistBody'); if (!box) return;
+  await loadSupMap();
+  const { data, error } = await sb.from('v_audit').select('*').eq('item_id', id).order('changed_at', { ascending: false }).order('id', { ascending: false }).limit(100);
+  if (error) { box.innerHTML = `<p class="neg">${esc(errMsg(error))}</p>`; return; }
+  box.innerHTML = data.length ? `<table><thead><tr><th>เวลา</th><th>ผู้ทำ</th><th>การกระทำ</th><th>รายละเอียด</th><th></th></tr></thead><tbody>${auditRows(data, false)}</tbody></table>` : '<p class="muted">ยังไม่มีประวัติ</p>';
+}
+
+/* =====================================================================
    Events + Boot
    ===================================================================== */
 document.addEventListener('click', e => {
@@ -1364,7 +1573,7 @@ async function boot() {
   document.querySelectorAll('.edit-only').forEach(el => el.hidden = !APP.canEdit);
   buildTrack();
   buildDash();
-  if (APP.canEdit) { buildCreate(); loadSuppliers(); }
+  if (APP.canEdit) { buildCreate(); buildLog(); loadSuppliers(); loadTrashCount(); }
   $('footR').textContent = window.__BUILD;
   go('track');
 }
