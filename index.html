@@ -12,8 +12,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>
+/* ตั้งค่าธีม/ภาษาก่อนวาดหน้า (กันหน้ากระพริบ) · เก็บในเบราว์เซอร์เครื่องนี้ */
+(function () {
+  var t = 'light', l = 'th';
+  try { t = localStorage.getItem('smc_prpo_theme') || 'light'; l = localStorage.getItem('smc_prpo_lang') || 'th'; } catch (e) {}
+  var dark = t === 'dark' || (t === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  document.documentElement.lang = l === 'en' ? 'en' : 'th';
+  window.__THEME = t; window.__LANG = l === 'en' ? 'en' : 'th';
+})();
 /* ดัก error ทุกชนิด: แสดงสาเหตุบนหน้าจอแทนการหมุนค้าง */
-window.__BUILD = 'SMC PR/PO Tracking v1.3 (Supabase)';
+window.__BUILD = 'SMC PR/PO Tracking v1.4 (Supabase)';
 window.__errs = [];
 window.__showFatal = function () {
   var o = document.getElementById('bootMsg');
@@ -58,6 +67,7 @@ window.__chartReady = new Promise(function (resolve) {
   --good:#0ca30c; --warning:#fab219; --serious:#ec835a; --critical:#d03b3b;
   --good-bg:rgba(12,163,12,.12); --warning-bg:rgba(250,178,25,.22); --critical-bg:rgba(208,59,59,.14);
   --radius:14px; --shadow:0 1px 2px rgba(16,16,16,.04),0 4px 16px rgba(16,16,16,.04);
+  --tint:#f1f0ec; --hover:#f6f6f3; --hover2:#fafaf7; --blue-tint:#f3f7fd; --header-bg:rgba(255,255,255,.94);
   --font:'Inter','IBM Plex Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;
 }
 *{box-sizing:border-box}
@@ -68,8 +78,8 @@ button,input,select,textarea{font-family:inherit;font-size:13px}
 
 /* ---------- Brand + Sidebar ---------- */
 .brandbar{position:fixed;top:0;left:0;right:0;z-index:40;height:4px;background:linear-gradient(90deg,var(--brand-red) 0 40%,var(--brand-yellow) 40% 70%,var(--brand-green) 70% 100%)}
-.logo{width:44px;height:44px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid var(--border-2);padding:3px}
-.sidebar{position:fixed;top:4px;left:0;bottom:0;width:236px;background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:35;transition:transform .22s ease}
+.logo{width:44px;height:44px;border-radius:10px;object-fit:contain;background:var(--surface);border:1px solid var(--border-2);padding:3px}
+.sidebar{position:fixed;top:4px;left:0;bottom:0;width:236px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:35;transition:transform .22s ease}
 .sb-brand{display:flex;align-items:center;gap:10px;padding:18px 18px 16px;border-bottom:1px solid var(--border-2)}
 .sb-brand b{display:block;font-size:15px;letter-spacing:.02em}
 .sb-brand small{display:block;color:var(--ink-3);font-size:11.5px}
@@ -77,19 +87,23 @@ button,input,select,textarea{font-family:inherit;font-size:13px}
 .sb-label{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);padding:6px 10px}
 .nav-item{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border-radius:10px;border:0;background:transparent;color:var(--ink-2);font-weight:500;font-size:13.5px;cursor:pointer;text-align:left;position:relative;transition:.15s}
 .nav-item svg{width:18px;height:18px;flex:none}
-.nav-item:hover{background:#f4f4f0;color:var(--ink)}
-.nav-item.active{background:#f1f0ec;color:var(--ink);font-weight:600}
+.nav-item:hover{background:var(--hover);color:var(--ink)}
+.nav-item.active{background:var(--tint);color:var(--ink);font-weight:600}
 .nav-item.active::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--brand-red)}
-.nav-badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;background:#f1f0ec;color:var(--ink-2)}
+.nav-badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;background:var(--tint);color:var(--ink-2)}
 .nav-badge.alert{background:var(--critical);color:#fff}
 .nav-badge:empty{display:none}
 .sb-foot{margin-top:auto;padding:14px 18px;border-top:1px solid var(--border-2);font-size:11px;color:var(--ink-3);line-height:1.5}
 .sb-user{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);margin-bottom:8px}
 .sb-user svg{width:15px;height:15px;flex:none}
 .sb-user span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.role-tag{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:#f1f0ec;color:var(--ink-2);margin-bottom:8px;display:inline-block}
+.sb-user .gear{margin-left:auto;width:32px;height:32px;color:var(--ink-2);flex:none}
+.sb-user .gear:hover{color:var(--ink);border-color:var(--border);background:var(--hover)}
+.sb-user .gear svg{width:18px;height:18px;transition:transform .3s}
+.sb-user .gear:hover svg{transform:rotate(60deg)}
+.role-tag{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--tint);color:var(--ink-2);margin-bottom:8px;display:inline-block}
 .content{margin-left:236px;padding-top:4px;min-height:100vh}
-.burger{display:none;width:38px;height:38px;border-radius:9px;border:1px solid var(--border);background:#fff;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.burger{display:none;width:38px;height:38px;border-radius:9px;border:1px solid var(--border);background:var(--surface);align-items:center;justify-content:center;cursor:pointer;flex:none}
 .burger svg{width:20px;height:20px}
 .scrim{display:none}
 @media (max-width:960px){
@@ -101,7 +115,7 @@ button,input,select,textarea{font-family:inherit;font-size:13px}
 }
 
 /* ---------- Header ---------- */
-header{position:sticky;top:4px;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+header{position:sticky;top:4px;z-index:20;background:var(--header-bg);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
 .hwrap{max-width:1480px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .htitle{flex:1;min-width:240px}
 .htitle h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
@@ -115,10 +129,10 @@ footer{max-width:1480px;margin:0 auto;padding:0 24px 30px;color:var(--ink-3);fon
 @media (max-width:760px){header{position:static}.htitle h1{font-size:16px}.hwrap,.filters,main,footer{padding-left:14px;padding-right:14px}.hide-sm{display:none!important}}
 
 /* ---------- Buttons / controls ---------- */
-.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--border);background:#fff;color:var(--ink);cursor:pointer;font-weight:500;transition:.15s;white-space:nowrap}
-.btn:hover{background:#f6f6f3;border-color:var(--axis)}
-.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
-.btn.primary:hover{background:#2b2b2a}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;font-weight:500;transition:.15s;white-space:nowrap}
+.btn:hover{background:var(--hover);border-color:var(--axis)}
+.btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn.primary:hover{background:var(--ink-2);border-color:var(--ink-2)}
 .btn.danger{background:var(--critical);border-color:var(--critical);color:#fff}
 .btn.danger:hover{background:#b52f2f}
 .btn.danger-o{color:#b42323;border-color:#efc9c9}
@@ -131,17 +145,17 @@ footer{max-width:1480px;margin:0 auto;padding:0 24px 30px;color:var(--ink-3);fon
 label.btn.disabled{opacity:.45;pointer-events:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 .icon-btn{width:30px;height:30px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--ink-3);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.icon-btn:hover{background:#f4f4f0;color:var(--critical);border-color:var(--border)}
+.icon-btn:hover{background:var(--hover);color:var(--critical);border-color:var(--border)}
 .icon-btn svg{width:16px;height:16px}
 .linkbtn{border:0;background:none;color:var(--actual);font-weight:600;cursor:pointer;padding:0 0 0 4px;font-size:11.5px}
-.ctrl{height:34px;border:1px solid var(--border);border-radius:9px;padding:0 10px;background:#fff;color:var(--ink);outline:none}
+.ctrl{height:34px;border:1px solid var(--border);border-radius:9px;padding:0 10px;background:var(--surface);color:var(--ink);outline:none}
 .ctrl:focus,.inp:focus{border-color:var(--actual);box-shadow:0 0 0 3px rgba(42,120,214,.15)}
 .search{position:relative}
 .search svg{position:absolute;left:10px;bottom:9px;width:16px;height:16px;color:var(--ink-3)}
 .search input{padding-left:32px;width:300px}
 @media (max-width:760px){.search,.search input{width:100%}}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:#fff;cursor:pointer;font-weight:500;user-select:none;transition:.15s;color:var(--ink-2)}
+.chip{height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-weight:500;user-select:none;transition:.15s;color:var(--ink-2)}
 .chip .dot{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .chip.on{border-color:var(--ink);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .chip:not(.on){opacity:.65}
@@ -173,7 +187,7 @@ label.btn.disabled{opacity:.45;pointer-events:none}
 .neg{color:#b42323}.pos{color:#006300}
 .muted{color:var(--ink-3)}
 .hint{font-size:11.5px;color:var(--ink-3);margin:6px 0 0;line-height:1.5}
-.info{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:12px;border:1px dashed var(--axis);background:#fff;font-size:12.5px;color:var(--ink-2)}
+.info{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:12px;border:1px dashed var(--axis);background:var(--surface);font-size:12.5px;color:var(--ink-2)}
 .info svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--actual)}
 .warnbox{border-color:#f0c56b;background:#fffbf0}
 .warnbox svg{color:#b07b00}
@@ -185,8 +199,8 @@ label.btn.disabled{opacity:.45;pointer-events:none}
 .s-warning{background:var(--warning-bg)} .s-warning i{color:#9a6a00}
 .s-critical{background:var(--critical-bg)} .s-critical i{color:var(--critical)}
 .s-info{background:rgba(42,120,214,.12)} .s-info i{color:#2a78d6}
-.s-na{background:#f1f0ec;color:var(--ink-2)} .s-na i{color:var(--ink-3)}
-.s-off{background:#f1f0ec;color:var(--ink-3)}
+.s-na{background:var(--tint);color:var(--ink-2)} .s-na i{color:var(--ink-3)}
+.s-off{background:var(--tint);color:var(--ink-3)}
 
 /* ---------- Tables ---------- */
 .tbl-wrap{overflow:auto;max-width:100%}
@@ -200,27 +214,27 @@ td.sup{min-width:170px;max-width:240px;line-height:1.35}
 td.iname{max-width:280px}
 td.st{white-space:normal;min-width:104px;line-height:1.9}
 th{vertical-align:bottom;line-height:1.3}
-tbody tr:hover td{background:#fafaf7}
+tbody tr:hover td{background:var(--hover2)}
 tr.click{cursor:pointer}
-tr.click:hover td{background:#f3f7fd!important}
+tr.click:hover td{background:var(--blue-tint)!important}
 tr.late td:first-child{box-shadow:inset 3px 0 0 var(--critical)}
 tr.cancel td{color:var(--ink-3)} tr.cancel .iname{text-decoration:line-through}
 .prno{font-weight:700}
-.lno{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:6px;background:#f1f0ec;font-size:11px;font-weight:700;color:var(--ink-2)}
+.lno{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:6px;background:var(--tint);font-size:11px;font-weight:700;color:var(--ink-2)}
 .chk{width:16px;height:16px;accent-color:var(--ink);cursor:pointer;vertical-align:middle}
 .pager{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 18px 14px;border-top:1px solid var(--border-2);font-size:12px;color:var(--ink-3)}
 .pager .btn svg{width:15px;height:15px}
-.bulkbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;border:1px solid #c9dbf3;background:#f3f7fd;font-size:13px}
+.bulkbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;border:1px solid #c9dbf3;background:var(--blue-tint);font-size:13px}
 .empty{padding:36px;text-align:center;color:var(--ink-3)}
 .loader{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--ink-2)}
 .loader .ring{width:38px;height:38px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--brand-red);animation:spin .9s linear infinite}
-.errbox{max-width:560px;margin:40px auto;padding:22px;border-radius:var(--radius);background:#fff;border:1px solid var(--border);box-shadow:var(--shadow)}
+.errbox{max-width:560px;margin:40px auto;padding:22px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow)}
 .errbox h3{margin:0 0 8px;color:var(--critical)}
 
 /* ---------- Forms ---------- */
 .fld{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;min-width:0}
 .fld label{font-size:12px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:6px}
-.inp{height:38px;border:1px solid var(--border);border-radius:9px;padding:0 10px;background:#fff;color:var(--ink);outline:none;font-size:14px;width:100%;min-width:0}
+.inp{height:38px;border:1px solid var(--border);border-radius:9px;padding:0 10px;background:var(--surface);color:var(--ink);outline:none;font-size:14px;width:100%;min-width:0}
 textarea.inp{height:auto;padding:8px 10px;line-height:1.55;resize:vertical}
 .inp.num{text-align:right;font-variant-numeric:tabular-nums}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
@@ -242,14 +256,14 @@ textarea.inp{height:auto;padding:8px 10px;line-height:1.55;resize:vertical}
 .etbl .w-date{width:150px}
 .etbl .w-rmk{min-width:180px}
 .etbl tbody tr:hover td{background:transparent}
-.etbl tbody tr:focus-within td{background:#f7faff}
+.etbl tbody tr:focus-within td{background:var(--blue-tint)}
 .eactions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:14px}
 @media (max-width:760px){.eactions .btn.big{width:100%;justify-content:center}}
 
 /* ---------- Modal / dialog ---------- */
 .modal{position:fixed;inset:0;z-index:70;background:rgba(11,11,11,.45);display:flex;align-items:flex-start;justify-content:center;padding:5vh 14px;overflow:auto;backdrop-filter:blur(2px)}
 .modal.dlg{z-index:80;align-items:center}
-.mbox{background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:min(560px,100%);display:flex;flex-direction:column}
+.mbox{background:var(--surface);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:min(560px,100%);display:flex;flex-direction:column}
 .modal.wide .mbox{width:min(860px,100%)}
 .mbox.sm{width:min(420px,100%)}
 .mhead{display:flex;align-items:center;gap:10px;padding:16px 20px 8px;flex-wrap:wrap}
@@ -260,7 +274,7 @@ textarea.inp{height:auto;padding:8px 10px;line-height:1.55;resize:vertical}
 
 /* detail blocks */
 .dblock{border-radius:12px;padding:12px 14px;background:#f7f8fa;border:1px solid #edf0f4;margin-bottom:12px}
-.dblock.po{background:#f3f7fd;border-color:#e1ebf8}
+.dblock.po{background:var(--blue-tint);border-color:#e1ebf8}
 .dblock.rcv{background:#f3f8f3;border-color:#e2eee2}
 .dblock h4{margin:0 0 8px;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)}
 .dblock h4 svg{width:14px;height:14px}
@@ -269,7 +283,7 @@ textarea.inp{height:auto;padding:8px 10px;line-height:1.55;resize:vertical}
 .kv div span{display:block;font-size:11.5px;color:var(--ink-3);margin-bottom:2px}
 .kv .span2{grid-column:span 2}.kv .span4{grid-column:1/-1}
 @media (max-width:700px){.kv{grid-template-columns:1fr 1fr}.kv .span4,.kv .span2{grid-column:1/-1}}
-.dblock table{background:#fff;border-radius:8px;overflow:hidden}
+.dblock table{background:var(--surface);border-radius:8px;overflow:hidden}
 .addrow{display:grid;grid-template-columns:150px 140px 1fr auto;gap:8px;align-items:end;margin-top:10px}
 .addrow .fld{margin:0}
 @media (max-width:700px){.addrow{grid-template-columns:1fr 1fr}}
@@ -279,7 +293,7 @@ textarea.inp{height:auto;padding:8px 10px;line-height:1.55;resize:vertical}
 .ph.loaded{animation:none;background:#eeede8}
 .ph img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}
 .ph.loaded img{opacity:1}
-.ph.broken{animation:none;background:#f4f4f0;cursor:default}
+.ph.broken{animation:none;background:var(--hover);cursor:default}
 .ph.broken::after{content:"เปิดรูปไม่ได้";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--ink-3)}
 @keyframes shimmer{to{background-position:-300% 0}}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
@@ -287,7 +301,7 @@ textarea.inp{height:auto;padding:8px 10px;line-height:1.55;resize:vertical}
 .pthumb .rm{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(11,11,11,.65);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}
 .pthumb .rm svg{width:13px;height:13px}
 .picbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
-.nophoto{height:84px;border-radius:11px;border:1.5px dashed var(--border);display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;color:var(--ink-3);font-size:12px;background:#fbfbf9;grid-column:1/-1}
+.nophoto{height:84px;border-radius:11px;border:1.5px dashed var(--border);display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;color:var(--ink-3);font-size:12px;background:var(--hover2);grid-column:1/-1}
 .nophoto svg{width:22px;height:22px}
 
 /* lightbox */
@@ -314,7 +328,7 @@ textarea.inp{height:auto;padding:8px 10px;line-height:1.55;resize:vertical}
 .bootwrap{position:fixed;inset:4px 0 0 0;display:flex;align-items:center;justify-content:center;background:var(--page);z-index:60}
 .bootbox{text-align:center;max-width:92vw}
 .login{position:fixed;inset:0;z-index:100;background:var(--page);display:flex;align-items:center;justify-content:center;padding:20px}
-.lgbox{width:min(380px,100%);background:#fff;border:1px solid var(--border);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.08);padding:28px 26px 22px;position:relative;overflow:hidden}
+.lgbox{width:min(380px,100%);background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.08);padding:28px 26px 22px;position:relative;overflow:hidden}
 .lgbox::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--brand-red) 0 40%,var(--brand-yellow) 40% 70%,var(--brand-green) 70% 100%)}
 .lgbox .logo{width:52px;height:52px;margin-bottom:10px}
 .lgbox h1{margin:0;font-size:19px}
@@ -332,14 +346,14 @@ textarea.inp{height:auto;padding:8px 10px;line-height:1.55;resize:vertical}
 .clegend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);padding:0 18px}
 .clegend span{display:inline-flex;align-items:center;gap:6px}
 .clegend .sw{width:12px;height:12px;border-radius:3px;background:var(--c)}
-.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;background:#fff;padding:3px;gap:2px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:3px;gap:2px}
 .seg button{border:0;background:transparent;height:28px;padding:0 12px;border-radius:7px;font-size:12px;font-weight:600;color:var(--ink-2);cursor:pointer}
-.seg button.on{background:var(--ink);color:#fff}
+.seg button.on{background:var(--ink);color:var(--surface)}
 .stlist{display:flex;flex-direction:column;gap:12px;padding-top:6px}
 .strow{display:grid;grid-template-columns:130px 1fr 44px;gap:10px;align-items:center;font-size:12.5px;border-radius:8px;padding:4px 6px;margin:0 -6px}
 .strow .n{text-align:right;font-weight:700}
 .click{cursor:pointer}
-.strow.click:hover,.toplist .click:hover{background:#f6f6f3}
+.strow.click:hover,.toplist .click:hover{background:var(--hover)}
 .cdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:1px}
 h4.subh{margin:18px 0 6px;font-size:12px;color:var(--ink-2);font-weight:600}
 .toplist{display:flex;flex-direction:column}
@@ -367,15 +381,15 @@ details.hist[open] summary::after{content:"ซ่อน ▴"}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:4px 18px 18px}
 .cal .dow{font-size:11px;font-weight:600;color:var(--ink-3);text-align:center;padding:4px 0}
 .cal .dow.sun,.cal .day.sun .dn{color:#b42323}
-.cal .day{position:relative;min-height:96px;border:1px solid var(--border-2);border-radius:10px;padding:6px 6px;background:#fff;display:flex;flex-direction:column;gap:3px;cursor:pointer;transition:.15s;min-width:0}
+.cal .day{position:relative;min-height:96px;border:1px solid var(--border-2);border-radius:10px;padding:6px 6px;background:var(--surface);display:flex;flex-direction:column;gap:3px;cursor:pointer;transition:.15s;min-width:0}
 .cal .day:hover{border-color:var(--axis);box-shadow:0 4px 12px rgba(16,16,16,.06)}
-.cal .day.out{background:#fafaf8;opacity:.6}
+.cal .day.out{background:var(--hover2);opacity:.6}
 .cal .day .dn{font-size:12px;font-weight:600}
 .cal .day.today{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .cal .day.today .dn::after{content:" วันนี้";font-size:10px;color:var(--brand-red)}
 .cal .day.sel{border-color:var(--actual);box-shadow:0 0 0 2px rgba(42,120,214,.25)}
 .cal .ev{font-size:10.5px;font-weight:600;border-radius:6px;padding:2px 6px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
-.cal .ev.evt{background:color-mix(in srgb,var(--c) 14%,#fff);box-shadow:inset 3px 0 0 var(--c)}
+.cal .ev.evt{background:color-mix(in srgb,var(--c) 14%,var(--surface));box-shadow:inset 3px 0 0 var(--c)}
 .cal .ev.due{background:rgba(42,120,214,.12);color:#1b5fae}
 .cal .ev.late{background:var(--critical-bg);color:#b42323}
 .cal .ev.rcv{background:var(--good-bg);color:#006300}
@@ -384,8 +398,8 @@ details.hist[open] summary::after{content:"ซ่อน ▴"}
 .pd-date{font-size:18px;font-weight:700;margin:2px 0 2px}
 .pd-sub{font-size:12.5px;color:var(--ink-3);margin-bottom:12px}
 .pd-row,.pd-evt{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 8px;margin:0 -8px;border-bottom:1px solid var(--border-2);border-radius:8px}
-.pd-row:hover,.pd-evt:hover{background:#f6f6f3}
-.pd-evt{box-shadow:inset 3px 0 0 var(--c);padding-left:12px;margin-left:-4px;background:color-mix(in srgb,var(--c) 6%,#fff);margin-bottom:6px;border:0}
+.pd-row:hover,.pd-evt:hover{background:var(--hover)}
+.pd-evt{box-shadow:inset 3px 0 0 var(--c);padding-left:12px;margin-left:-4px;background:color-mix(in srgb,var(--c) 6%,var(--surface));margin-bottom:6px;border:0}
 .pd-main{min-width:0;display:flex;flex-direction:column;gap:1px;font-size:13px}
 .pd-main small{color:var(--ink-3);font-size:11.5px}
 .pd-main small.note{color:var(--ink-2);white-space:pre-wrap;margin-top:2px}
@@ -393,21 +407,21 @@ details.hist[open] summary::after{content:"ซ่อน ▴"}
 /* ---------- Gantt ---------- */
 .gantt{overflow:auto;max-height:70vh;border:1px solid var(--border-2);border-radius:10px;position:relative}
 .g-row{display:flex;min-width:max-content;border-bottom:1px solid var(--border-2)}
-.g-row.click:hover .g-lab,.g-row.click:hover .g-track{background-color:#f6f9fe}
-.g-lab{position:sticky;left:0;z-index:3;width:260px;flex:none;background:#fff;border-right:1px solid var(--border);padding:6px 10px;display:flex;gap:8px;align-items:center;font-size:12.5px}
+.g-row.click:hover .g-lab,.g-row.click:hover .g-track{background-color:var(--blue-tint)}
+.g-lab{position:sticky;left:0;z-index:3;width:260px;flex:none;background:var(--surface);border-right:1px solid var(--border);padding:6px 10px;display:flex;gap:8px;align-items:center;font-size:12.5px}
 .g-lab span:last-child{min-width:0;display:flex;flex-direction:column}
 .g-lab b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
 .g-lab small{color:var(--ink-3);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
-.g-track{position:relative;flex:none;min-height:40px;display:flex;background-image:repeating-linear-gradient(90deg,transparent 0 calc(var(--dw) - 1px),#f1f0ec calc(var(--dw) - 1px) var(--dw))}
+.g-track{position:relative;flex:none;min-height:40px;display:flex;background-image:repeating-linear-gradient(90deg,transparent 0 calc(var(--dw) - 1px),var(--tint) calc(var(--dw) - 1px) var(--dw))}
 .g-head{position:sticky;top:0;z-index:4;background:var(--surface-2)}
 .g-head .g-lab{background:var(--surface-2);font-weight:600;color:var(--ink-2);font-size:11.5px}
 .g-head .g-track{background:var(--surface-2);min-height:0}
 .g-d{width:var(--dw);flex:none;text-align:center;padding:5px 0;font-size:11px;line-height:1.2;border-right:1px solid var(--border-2)}
 .g-d b{display:block;font-weight:600}
 .g-d small{color:var(--ink-3);font-size:10px}
-.g-d.we{background:#f4f3ef}.g-d.we small{color:#b42323}
-.g-d.td{background:var(--ink);color:#fff}.g-d.td small{color:#ddd}
-.g-sec{position:sticky;left:0;padding:8px 12px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);background:#fbfbf9;border-bottom:1px solid var(--border-2)}
+.g-d.we{background:var(--tint)}.g-d.we small{color:#b42323}
+.g-d.td{background:var(--ink);color:var(--surface)}.g-d.td small{color:#ddd}
+.g-sec{position:sticky;left:0;padding:8px 12px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);background:var(--hover2);border-bottom:1px solid var(--border-2)}
 .g-bar{position:absolute;top:12px;height:16px;border-radius:5px;background:var(--c);opacity:.9}
 .g-bar.cl{border-top-left-radius:0;border-bottom-left-radius:0}
 .g-bar.cr{border-top-right-radius:0;border-bottom-right-radius:0}
@@ -415,7 +429,7 @@ details.hist[open] summary::after{content:"ซ่อน ▴"}
 .g-bar.late{background:repeating-linear-gradient(135deg,#d03b3b 0 5px,#f0a0a0 5px 9px);border-radius:0 5px 5px 0}
 .g-bar.late.done{background:repeating-linear-gradient(135deg,#ec835a 0 5px,#f6c3ad 5px 9px)}
 .g-now{position:absolute;top:0;bottom:0;width:2px;background:var(--brand-red);z-index:1;opacity:.7}
-.g-mk{position:absolute;top:13px;width:12px;height:12px;margin-left:-6px;background:#0ca30c;border:2px solid #fff;transform:rotate(45deg);z-index:2;box-shadow:0 0 0 1px #0a7a0a}
+.g-mk{position:absolute;top:13px;width:12px;height:12px;margin-left:-6px;background:#0ca30c;border:2px solid var(--surface);transform:rotate(45deg);z-index:2;box-shadow:0 0 0 1px #0a7a0a}
 .g-due{position:absolute;top:8px;width:3px;height:24px;background:var(--ink);border-radius:2px;z-index:2}
 .clegend .g-mk.lg,.clegend .g-due.lg,.clegend .g-now.lg{position:static;display:inline-block;margin:0 2px}
 .clegend .g-mk.lg{width:9px;height:9px;margin-left:2px}
@@ -424,6 +438,62 @@ details.hist[open] summary::after{content:"ซ่อน ▴"}
 .clegend .sw.hatch{background:repeating-linear-gradient(135deg,#d03b3b 0 3px,#f0a0a0 3px 6px)}
 @media (max-width:760px){.g-lab{width:170px}.g-lab b,.g-lab small{max-width:140px}}
 @media print{.gantt{max-height:none;overflow:visible}.cal .day{min-height:80px}}
+
+/* ---------- Dark theme ---------- */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#121211; --surface:#1b1b1a; --surface-2:#222220; --border:#363531; --border-2:#2a2927;
+  --ink:#ecebe6; --ink-2:#b9b8b1; --ink-3:#8b8a84; --axis:#55544f;
+  --tint:#2a2927; --hover:#262523; --hover2:#201f1e; --blue-tint:#18222f; --header-bg:rgba(27,27,26,.94);
+  --good-bg:rgba(12,163,12,.22); --warning-bg:rgba(250,178,25,.22); --critical-bg:rgba(208,59,59,.28);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.35);
+}
+html[data-theme="dark"] .neg{color:#f07a7a}
+html[data-theme="dark"] .pos{color:#5fd05f}
+html[data-theme="dark"] .s-good i{color:#4cd44c}
+html[data-theme="dark"] .s-warning i{color:#f5c04a}
+html[data-theme="dark"] .s-critical i{color:#f07a7a}
+html[data-theme="dark"] .s-info i{color:#6fa8ee}
+html[data-theme="dark"] .btn.danger-o{color:#f07a7a;border-color:#5a2c2c}
+html[data-theme="dark"] .btn.danger-o:hover{background:#2c1a1a}
+html[data-theme="dark"] .info{background:var(--surface)}
+html[data-theme="dark"] .warnbox{background:#2a2310;border-color:#6b5418}
+html[data-theme="dark"] .bulkbar{background:#18222f;border-color:#2b3f5a}
+html[data-theme="dark"] .dblock{background:var(--surface-2);border-color:var(--border-2)}
+html[data-theme="dark"] .dblock.po{background:#18212d;border-color:#253448}
+html[data-theme="dark"] .dblock.rcv{background:#172317;border-color:#243a26}
+html[data-theme="dark"] .dblock table{background:var(--surface)}
+html[data-theme="dark"] .cal .ev.due{background:rgba(42,120,214,.22);color:#8dbaf2}
+html[data-theme="dark"] .cal .ev.late{color:#f59a9a}
+html[data-theme="dark"] .cal .ev.rcv{color:#7edc7e}
+html[data-theme="dark"] .ph{background:linear-gradient(100deg,#262523 30%,#2f2e2b 50%,#262523 70%) 0 0/300% 100%}
+html[data-theme="dark"] .ph.loaded,html[data-theme="dark"] .ph.broken{background:#262523}
+html[data-theme="dark"] .toast{background:#2c2c2a;border:1px solid #44433f}
+html[data-theme="dark"] .toast.err{background:var(--critical);border-color:var(--critical)}
+html[data-theme="dark"] .modal{background:rgba(0,0,0,.6)}
+html[data-theme="dark"] .linkbtn,html[data-theme="dark"] .linkish{color:#6fa8ee}
+html[data-theme="dark"] .g-d.we small,html[data-theme="dark"] .cal .dow.sun,html[data-theme="dark"] .cal .day.sun .dn{color:#f07a7a}
+html[data-theme="dark"] .g-mk{box-shadow:0 0 0 1px #4cd44c}
+html[data-theme="dark"] .logo{background:#fff}
+@media print{html[data-theme="dark"]{color-scheme:light}}
+/* ---------- Settings ---------- */
+.optgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.optgrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--axis)}
+.opt.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt b{font-size:13.5px}.opt small{font-size:11.5px;color:var(--ink-3)}
+.tprev{width:100%;height:54px;border-radius:8px;display:flex;gap:5px;padding:8px;border:1px solid var(--border-2)}
+.tprev i{flex:1;border-radius:4px}
+.tprev.light{background:#f4f5f2}.tprev.light i{background:#fff;border:1px solid #e3e2dc}.tprev.light i:first-child{flex:.5;background:#0b0b0b}
+.tprev.dark{background:#121211}.tprev.dark i{background:#1b1b1a;border:1px solid #363531}.tprev.dark i:first-child{flex:.5;background:#ecebe6}
+.tprev.system{background:linear-gradient(90deg,#f4f5f2 50%,#121211 50%)}.tprev.system i{background:linear-gradient(90deg,#fff 50%,#1b1b1a 50%);border:1px solid #888}.tprev.system i:first-child{flex:.5}
+.flag{display:inline-flex;align-items:center;justify-content:center;width:40px;height:28px;border-radius:6px;background:var(--tint);font-weight:700;font-size:12px;letter-spacing:.05em}
+@media (max-width:620px){.optgrid{grid-template-columns:1fr}}
+html[lang="en"] .cal .day.today .dn::after{content:" today"}
+html[lang="en"] details.hist summary::after{content:"Show ▾"}
+html[lang="en"] details.hist[open] summary::after{content:"Hide ▴"}
+html[lang="en"] .ph.broken::after{content:"Cannot open photo"}
 @media print{
   .sidebar,.scrim,.burger,.hactions,.modal,.toasts,.bulkbar,.pager .btn{display:none!important}
   .content{margin-left:0} header{position:static}
@@ -524,6 +594,10 @@ details.hist[open] summary::after{content:"ซ่อน ▴"}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+/* พจนานุกรม TH → EN สำหรับข้อความหน้าจอ (ข้อมูลที่ผู้ใช้กรอกไม่ถูกแปล) */
+window.I18N_EN = {"น.":"","ลบ":"Delete","ครบ":"Complete","จาก":"of","ช้า":"Late","ทับ":"overwrite","ธีม":"Theme","ปิด":"Close","มืด":"Dark","รอบ":"Lot","รับ":"Received","รูป":"Photo","วัน":"days","อีก":"In","เลย":"overdue by","โดย":"by","ใช่":"Yes","ไม่":"No","กลับ":"Back","ค้าง":"Remaining","ชื่อ":"Name","ตกลง":"OK","เสร็จ":"Done","ทั้ง":"all","รอบ)":"lots)","ระบบ":"System","สั่ง":"Ordered","เป้า":"Target","เมนู":"menu","เร็ว":"Early","เวลา":"Time","แท่ง":"Bars","แล้ว":"done","แสดง":"Show","ไฟล์":"File","ค้นหา":"Search","จำนวน":"Quantity","ถัดไป":"Next","ผู้ทำ":"By","พิมพ์":"Print","รอ PO":"Awaiting PO","รอของ":"Awaiting delivery","สถานะ":"Status","สว่าง":"Light","หน่วย":"Unit","อีเมล":"Email","เดือน":"months","เพิ่ม":"Added","เริ่ม":"Start","แก้ไข":"Edit","· ค้าง":"· Remaining","กู้คืน":"Restore","ช้าสุด":"Max late","ตรงวัน":"On the day","ติดตาม":"Tracking","ถังขยะ":"Trash","ทั้งใบ":"Whole PR","บันทึก":"Save","ปฏิทิน":"Calendar","ประชุม":"Meeting","ประเภท":"Type","มุมมอง":"View","ยกเลิก":"Cancel","ยืนยัน":"Confirm","ย้าย “":"Move “","รับของ":"Receipt","รับครบ":"Completed","รายการ":"items","รีเฟรช":"Refresh","รูปที่":"Photo","ลบถาวร":"Purged","วันนี้":"Today","สิทธิ์":"Role","หัวข้อ":"Title","อื่น ๆ":"Other","เฉลี่ย":"avg.","เลข PO":"PO No.","เลข PR":"PR No.","เหตุผล":"Reason","แนบรูป":"Photo added","ใช้งาน":"Active","ใส่ PO":"Set PO","(ถ้ามี)":"(optional)","1–7 วัน":"1–7 days","· รอของ":"· Awaiting","กิจกรรม":"Events","ของเข้า":"Deliveries","จัดซื้อ":"Purchasing","จำนวน (":"Qty (","จำนวน *":"Qty *","ตรงเวลา":"On time","ตั้งค่า":"Settings","ตามระบบ":"System","ถ่ายรูป":"Take photo","ทั้งหมด":"All","ประวัติ":"History","ภาษาไทย":"ภาษาไทย","ย้อนค่า":"Revert","รับแล้ว":"Received","รายการ)":"items)","ลบเมื่อ":"Deleted","ลองใหม่":"Try again","ล้าง PO":"Clear PO","สถานที่":"Location","หน่วย *":"Unit *","อ้างอิง":"Reference","เดือน ·":"months ·","เลข PR…":"PR No.…","เหตุผล:":"Reason:","ได้จริง":"confirmed","8–30 วัน":"8–30 days","· วันที่":"· date","· อัปเดต":"· updated","การกระทำ":"Action","ก่อนหน้า":"Previous","ดูรายการ":"View items","ยกเลิก “":"Cancel “","รายการ *":"Item *","รายการ ·":"items ·","ลบรอบนี้":"Delete this lot","ลบแถวนี้":"Remove row","สร้าง PR":"New PR","หมายเหตุ":"Note","หัวข้อ *":"Title *","เดือนนี้":"This month","เรียงตาม":"Sort by","เลข PO *":"PO No. *","เลยกำหนด":"Overdue","เวอร์ชัน":"Version","ใส่ PO ·":"Set PO ·","PR ล่าสุด":"Latest PR","· กิจกรรม":"· events","· ค้นหา “":"· search “","· ต้องการ":"· needed","· บางส่วน":"· partial","กำลังโหลด":"Loading","กำหนดเข้า":"Due","กิจกรรม (":"Events (","ข้อมูล PO":"PO details","ข้อมูล PR":"PR details","จำนวนสั่ง":"Ordered qty","ช้าเฉลี่ย":"Avg. late","ถัดไป (→)":"Next (→)","บันทึก PO":"Saved PO","บันทึก PR":"Save PR","ปิด (Esc)":"Close (Esc)","ยังไม่ครบ":"Open","รับครบช้า":"Completed late","รับล่าสุด":"Last received","รับแล้ว (":"Received (","รายการที่":"Item","ลบกิจกรรม":"Delete event","ล้างฟอร์ม":"Clear form","วันที่ PR":"PR date","วันที่รับ":"Received date","เกินกำหนด":"Overdue","เดือนก่อน":"Previous month","เป็นต้นไป":"onwards","เวลาเริ่ม":"Start time","✓ รับแล้ว":"✓ Received","· พรุ่งนี้":"· tomorrow","กำลังโหลด…":"Loading…","กู้คืนแล้ว":"Restored","ครบตรงเวลา":"On time","ชื่อรายการ":"Item name","ต้นทางก่อน":"parent first","ถังขยะว่าง":"Trash is empty","ผ่านมาแล้ว":"Past:","มีอยู่แล้ว":"already exists","รายละเอียด":"Details","ล้างเลข PO":"Clear PO No.","ออกจากระบบ":"Sign out","เดือนถัดไป":"Next month","แนบรูปแล้ว":"Photos added","✕ เลยกำหนด":"✕ Overdue","&gt; 30 วัน":"&gt; 30 days","(กู้คืนได้)":"(restorable)","PR / รายการ":"PR / Item","· ช้าเฉลี่ย":"· avg. late","ค่าเริ่มต้น":"Default","ค้นหาเลข PR":"Search PR No.","ค้างทั้งหมด":"Total open","จำนวนรายการ":"Items","บัญชีผู้ใช้":"Account","ยังไม่มีรูป":"No photos yet","ย้อนค่ากลับ":"Revert change","รายการ / PO":"Items / PO","วันที่รับ *":"Received date *","วันที่เริ่ม":"Start date","หมายเหตุ PO":"PO note","เกิน 30 วัน":"over 30 days","เกินกำหนด ·":"Overdue ·","เข้าบางส่วน":"Partially received","เข้าสู่ระบบ":"Sign in","เดือนล่าสุด":"latest months","เพิ่มรายการ":"Add item","เวลาสิ้นสุด":"End time","แก้ไขล่าสุด":"Last edited","ไม่มีรายการ":"No items","” ไปถังขยะ?":"” to Trash?","→ กำหนดเข้า":"→ due","● กำหนดเข้า":"● Due","กำลังอัปโหลด":"Uploading","ก่อนหน้า (←)":"Previous (←)","ยกเลิกรายการ":"Cancel item","ยังไม่ออก PO":"No PO yet","วัน · ช้าสุด":"days · max","วันเรียกเข้า":"Confirmed","เพิ่มกิจกรรม":"Add event","เลยกำหนดแล้ว":"Past due","เอารูปนี้ออก":"Remove this photo","แก้ไขกิจกรรม":"Edit event","ไม่พบประวัติ":"No history found","(เฉพาะที่ช้า)":"(late only)","กู้คืนได้เสมอ":"can always be restored","ทดสอบ / Trial":"Test / Trial","บันทึกของเข้า":"Record delivery","ล้างข้อมูล PO":"Clear PO data","วันที่ต้องการ":"Needed by","วันที่สิ้นสุด":"End date","วันที่เริ่ม *":"Start date *","เปลี่ยนค่าของ":"Change","เลือกทั้งหน้า":"Select page","ไม่พบในถังขยะ":"Not found in Trash","ไม่ระบุเหตุผล":"No reason given","กรุณาระบุหน่วย":"Please enter the unit","ข้อมูล PO · PR":"PO details · PR","ติดตาม PR / PO":"PR / PO Tracking","ปฏิทิน / Gantt":"Calendar / Gantt","ประวัติทั้งหมด":"All history","มากกว่า 30 วัน":"Over 30 days","ยกเลิกการเลือก":"Clear selection","ยังไม่มีข้อมูล":"No data yet","รายการที่เลือก":"items selected","เช่น 123080054":"e.g. 123080054","เปลี่ยนธีมแล้ว":"Theme changed","เพิ่ม Supplier":"Supplier added","เลข PR (SAP) *":"PR No. (SAP) *","ในช่วงที่เลือก":"in the selected period","(ไม่มีวันที่ PR":"(no PR date","กรุณาระบุหัวข้อ":"Please enter a title","กรุณาระบุเลข PO":"Please enter the PO No.","กรุณาระบุเลข PR":"Please enter the PR No.","กู้คืนจากถังขยะ":"Restored from Trash","ของที่ยังไม่ครบ":"Open items","ดึงข้อมูลล่าสุด":"Fetch latest data","ภาษา / Language":"Language","ยังไม่มีของเข้า":"No deliveries yet","ยังไม่มีประวัติ":"No history yet","ยังไม่ได้ออก PO":"PO not issued yet","ย้อนค่ากลับแล้ว":"Change reverted","รอของทั้งรายการ":"Awaiting delivery","รายการ · อัปเดต":"items · updated","รายการ · เป้า ≥":"items · target ≥","รายการเกินกำหนด":"Overdue items","ลบถาวรโดย Admin":"Purged by Admin","วันที่สิ้นสุด *":"End date *","อ้างอิง PR / PO":"PR / PO reference",": กรุณาระบุหน่วย":": please enter the unit","Lead time เฉลี่ย":"Avg. lead time","กำลังโหลดปฏิทิน…":"Loading calendar…","ข้อมูลที่กรอกไว้":"entered data","ประวัติ & ถังขยะ":"History & Trash","รายการ / กิจกรรม":"Item / Event","สรุปแยก Supplier":"Summary by supplier","สร้าง / เพิ่ม PR":"Create / Add PR","อัปโหลดไม่สำเร็จ":"Upload failed","เพิ่มกิจกรรมแล้ว":"Event added","แก้ไขรายการ · PR":"Edit item · PR","PR → ของเข้าครบ ·":"PR → fully received ·","กำลังเข้าสู่ระบบ…":"Signing in…","คลิกเพื่อดูรายการ":"Click to view items","รายการค้างทั้งหมด":"All open items","รายการที่รับครบใน":"Items completed in","รูป Spec สินค้า (":"Spec photos (","เช่น SPO R0413-23":"e.g. SPO R0413-23","เลยกำหนด / ส่งช้า":"Overdue / late","ใส่ PO / Supplier":"Set PO / Supplier","กู้คืน PR / รายการ":"Restore the PR / item","จำนวนต้องมากกว่า 0":"Quantity must be greater than 0","บันทึกการแก้ไขแล้ว":"Changes saved","เพิ่มกิจกรรมวันนี้":"Add event on this day","โหลดสรุปไม่สำเร็จ:":"Could not load summary:","ไม่มีการเปลี่ยนค่า":"No value changed","Audit / ตรวจประเมิน":"Audit / Assessment","กรุณาระบุชื่อรายการ":"Please enter the item name","ณ วันนี้ · ที่เหลือ":"as of today · others","ต้องติดตาม Supplier":"Follow up with supplier","วันเรียกเข้าได้จริง":"Confirmed delivery date","โหลดข้อมูลไม่สำเร็จ":"Could not load data","โหลดถังขยะไม่สำเร็จ":"Could not load Trash","โหลดปฏิทินไม่สำเร็จ":"Could not load calendar","ไม่พบรายการที่ค้นหา":"No matching items",": จำนวนต้องมากกว่า 0":": quantity must be greater than 0","กรุณาระบุวันที่เริ่ม":"Please enter the start date","กรุณาระบุเหตุผลการลบ":"Please enter a reason for deleting","กำลังโหลด Dashboard…":"Loading dashboard…","กำลังโหลดรายละเอียด…":"Loading details…","ข้อมูลนี้จะถูกบันทึก":"These values will","จำนวนรายการ (แกนขวา)":"Items (right axis)","ตรวจข้อมูลก่อนบันทึก":"Check before saving","ผู้ดู (ดูอย่างเดียว)":"Viewer (read only)","รวมที่รับครบ (Gantt)":"Include completed (Gantt)","เลยกำหนด — ยังไม่ครบ":"Past due — still open","เลือกโหมดสีของหน้าจอ":"Choose the screen color mode","แปลเฉพาะหน้าจอระบบ —":"Only the system interface is translated —","โหลดประวัติไม่สำเร็จ":"Could not load history","ไม่มีรายการเกินกำหนด":"No overdue items","(ยังไม่ระบุ Supplier)":"(No supplier yet)",": กรุณาระบุชื่อรายการ":": please enter the item name","ข้อมูลรายการ (จาก PR)":"Item details (from PR)","ถนอมสายตาในที่แสงน้อย":"Easier on the eyes in low light","รายละเอียดวันที่เลือก":"Selected day","วันรับครบ − วันที่ PR":"completion date − PR date","เปิดใน Google Drive ↗":"Open in Google Drive ↗","ไม่มีรายการในสถานะนี้":"No items in this status","ไม่มีรายการในเดือนนี้":"No items this month","วันที่ต้องการเรียกเข้า":"Needed-by date","เช่น Lot / เลขใบส่งของ":"e.g. lot / delivery note No.","ไม่มีรายการเกิน 30 วัน":"Nothing over 30 days","ไม่มีสิทธิ์ทำรายการนี้":"You do not have permission for this action","กำหนดเข้า 7 วันข้างหน้า":"Due in the next 7 days","โหลดรายละเอียดไม่สำเร็จ":"Could not load details","กำลังเชื่อมต่อฐานข้อมูล…":"Connecting to database…","กำหนดของเข้า / เกินกำหนด":"Due / overdue","คลิกแถวเพื่อดูรายละเอียด":"Click a row for details","ต้องมีอย่างน้อย 1 รายการ":"At least 1 item is required","รายการในระบบ · วิเคราะห์":"items in system · analysis","เลยกำหนดแล้ว (ยังไม่ครบ)":"Past due (still open)","โหลด Dashboard ไม่สำเร็จ":"Could not load dashboard","กลับเป็นค่าก่อนแก้ไขเมื่อ":"back to the values before the edit on","ต้องการออกจากระบบหรือไม่?":"Do you want to sign out?","บันทึกการแก้ไขกิจกรรมแล้ว":"Event changes saved","ข้อมูลที่ลบจะอยู่ที่นี่และ":"Deleted data stays here and","ข้อมูลไม่ครบหรือไม่ถูกต้อง":"Data is incomplete or invalid","รายการที่ไม่มีวันกำหนดเข้า":"Items without a due date","รายการเกินกำหนด แยกตามอายุ":"Overdue items by age","วันเรียกเข้า (ใกล้สุดก่อน)":"Due date (soonest first)","ไปดูเครื่องจักร / Supplier":"Machine / supplier visit","กำหนดของเข้า 14 วันข้างหน้า":"Deliveries due in the next 14 days","รอ PO + รอของ + เข้าบางส่วน":"Awaiting PO + awaiting delivery + partial","เชื่อมต่อฐานข้อมูลไม่สำเร็จ":"Could not connect to the database","เช่น โรงงาน Supplier ชลบุรี":"e.g. supplier plant, Chonburi","PR / PO / รายการ / Supplier…":"PR / PO / item / supplier…","ล้างข้อมูลที่กรอกไว้ทั้งหมด?":"Clear everything you entered?","Lead time เฉลี่ย แยก Supplier":"Avg. lead time by supplier","ต้องตามก่อน (เกินกำหนดนานสุด)":"Follow up first (longest overdue)","บัญชีนี้ยังไม่มีสิทธิ์เข้าใช้":"This account has no access yet","ยังไม่มีข้อมูล — เริ่มจากเมนู":"No data yet — start from the menu","วันที่แบบ พ.ศ. · 21 ส.ค. 2566":"วันที่แบบ พ.ศ. · 21 ส.ค. 2566","รายละเอียด / สิ่งที่ต้องเตรียม":"Details / things to prepare","เปลี่ยนตามการตั้งค่าของเครื่อง":"Follows the device setting","กรุณากรอก Username และ Password":"Please enter your username and password","ยังไม่ได้ตั้งค่า GAS_UPLOAD_URL":"GAS_UPLOAD_URL is not set","รายการเกินกำหนด แยกตาม Supplier":"Overdue items by supplier","เวลาสิ้นสุดต้องไม่ก่อนเวลาเริ่ม":"End time cannot be before start time","ไม่มีกิจกรรมหรือของเข้าในวันนี้":"No events or deliveries on this day","ของเข้า (รวมที่รับครบในเดือนนี้)":"Deliveries (incl. completed this month)","ยังไม่มีรายการที่รับครบในช่วงนี้":"No completed items in this period","แล้ว Dashboard จะแสดงผลอัตโนมัติ":"and the dashboard will update automatically","Username หรือ Password ไม่ถูกต้อง":"Incorrect username or password","ข้อมูลการเข้าสู่ระบบของเครื่องนี้":"Sign-in details on this device","พิมพ์เพื่อค้นหา หรือพิมพ์ชื่อใหม่":"Type to search or enter a new name","แนวโน้ม On-time Delivery รายเดือน":"Monthly on-time delivery trend","ภาษาของเมนู ปุ่ม หัวตาราง และวันที่":"Language of menus, buttons, table headers and dates","ย้อนค่ากลับได้จาก “ประวัติการแก้ไข”":"Can be reverted from “Change history”","วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่ม":"End date cannot be before start date","เช่น PR 123080054 / PO SPO R0413-23":"e.g. PR 123080054 / PO SPO R0413-23","รายการที่ยังไม่ครบ ไม่มีวันกำหนดเข้า":"open items have no due date","รายการที่รับครบในเดือนนั้น · เส้นประ":"Items completed in that month · dashed line","เปลี่ยนค่ากลับเป็นค่าก่อนการแก้ไขนี้":"Change back to the values before this edit","ยังไม่มีรายการที่รับครบและมีวันที่ PR":"No completed items with a PR date yet","รายการนี้ถูกลบแล้ว — กู้คืนได้ที่เมนู":"This item was deleted — restore it from","เช่น ไปดูเครื่องจักรบรรจุที่ Supplier":"e.g. visit packing machine at supplier","ยกเลิกรายการนี้ (ไม่นับเป็นรายการค้าง)":"Cancel this item (not counted as open)","เช่น คีย์ผิด / ยกเลิกการสั่งซื้อ / ซ้ำ":"e.g. typo / order cancelled / duplicate","— รายการที่กรอกจะเพิ่มต่อเป็นรายการที่":"— new items will be added from item","สถานะการสั่งซื้อและวันส่งของ แยกตามรายการ":"Purchase status and delivery dates by item","เข้าสู่ระบบเพื่อติดตาม PR, PO และวันส่งของ":"Sign in to track PRs, POs and delivery dates","Gantt: แสดงรายการที่รับครบแล้วในเดือนนี้ด้วย":"Gantt: also show items completed this month","คลิกวันในปฏิทินเพื่อดู · คลิกรายการเพื่อเปิด":"Click a day to view · click an item to open it","ช่วงวิเคราะห์ On-time / Supplier / Lead time":"Analysis period: on-time / supplier / lead time","หมดเวลาการเข้าสู่ระบบ — กรุณาเข้าสู่ระบบใหม่":"Session expired — please sign in again","ลบกิจกรรมแล้ว · กู้คืนได้ที่ ประวัติ & ถังขยะ":"Event deleted · restore it from History & Trash","ล้างข้อมูล PO แล้ว · ย้อนค่ากลับได้จากประวัติ":"PO data cleared · can be reverted from history","โหลด supabase-js ไม่สำเร็จ (ตรวจอินเทอร์เน็ต)":"Could not load supabase-js (check internet)","ข้อมูล ณ วันนี้ · On-time, Supplier, Lead time":"data as of today · On-time, supplier, lead time","รับครบ ภายในวันที่ต้องการเรียกเข้า · ช้า (วัน)":"fully received by the needed-by date · Late (days)","วันรับครบ − วันที่ต้องการเรียกเข้า · Lead time":"completion date − needed-by date · Lead time","การแสดงผลและภาษา · จำไว้ในเบราว์เซอร์เครื่องนี้":"Display and language · saved in this browser","เดือน · เรียงจากแย่ไปดี · คลิกแท่งเพื่อดูรายการ":"months · worst to best · click a bar to view items","”? รายการจะไม่ถูกนับเป็นรายการค้างหรือเกินกำหนด":"”? It will no longer count as open or overdue","นับจากวันกำหนดเข้า ถึงวันนี้ · คลิกเพื่อดูรายการ":"Counted from due date to today · click to view items","ใช้กับการแก้ไขรายการ เช่น ล้าง PO หรือแก้จำนวนผิด":"undoes item edits, e.g. a cleared PO or a wrong quantity",", Supplier และวันเรียกเข้าได้จริง ออกจากรายการนี้?":", supplier and confirmed date from this item?","ภาพรวมการส่งของ · Supplier Performance · Lead time":"Delivery overview · Supplier performance · Lead time","บันทึกการตั้งค่าไม่ได้ (เบราว์เซอร์บล็อกการจัดเก็บ)":"Could not save settings (browser storage is blocked)","วันที่ PR → วันรับครบ (วัน) · คลิกแท่งเพื่อดูรายการ":"PR date → completion date (days) · click a bar to view items","เชื่อมต่ออินเทอร์เน็ตไม่ได้ — ตรวจสัญญาณแล้วลองใหม่":"No internet connection — check the signal and try again","วันที่ PR → วันกำหนดเข้า · คลิกแถวเพื่อเปิดรายละเอียด":"PR date → due date · click a row for details","เปิดไฟล์รูปไม่ได้ (ถ้าเป็น HEIC ให้แปลงเป็น JPG ก่อน)":"Cannot open this image (convert HEIC to JPG first)","คลิกแถวเพื่อดูรายละเอียด · บันทึกของเข้า · แนบรูป Spec":"Click a row for details · record deliveries · attach spec photos","รายการที่ยังไม่ครบ ไม่มีวันกำหนดเข้า จึงไม่แสดงใน Gantt":"open items have no due date, so they are not shown in the Gantt","รายการที่ยังไม่ครบ ไม่มีวันกำหนดเข้า จึงไม่แสดงในปฏิทิน":"open items have no due date, so they are not shown in the calendar","คลิกแถวเพื่อดูรายการของ Supplier นั้น · ค้าง / เกินกำหนด":"Click a row for that supplier's items · Open / overdue","Supplier ที่ยังไม่มีในระบบจะถูกเพิ่มเข้ารายชื่อให้อัตโนมัติ":"New suppliers are added to the list automatically","จำนวนรายการที่ยังไม่ครบ ตามวันกำหนดเข้า · คลิกแท่งเพื่อดูรายการ":"Open items by due date · click a bar to view items","กู้คืนข้อมูลที่ลบ · ดูว่าใครแก้อะไร เมื่อไหร่ · ย้อนค่าที่แก้ผิด":"Restore deleted data · see who changed what and when · revert mistakes","กด Enter ที่ช่อง Remark เพื่อเพิ่มแถวใหม่ · แถวว่างจะไม่ถูกบันทึก":"Press Enter in the Remark field to add a row · blank rows are not saved","ถ้าเลข PR มีอยู่แล้ว รายการด้านล่างจะถูกเพิ่มต่อท้าย (ไม่ทับของเดิม)":"If the PR No. already exists, the items below are appended (existing items are kept)","Supplier ที่มีรายการค้างนานเกิน 30 วันจะอยู่บนสุด · คลิกแท่งเพื่อดูรายการ":"Suppliers with items over 30 days overdue are listed first · click a bar to view items","กำหนดของเข้า · ของที่รับแล้ว · กิจกรรม (ไปดูเครื่องจักร / ประชุม / Audit)":"Due deliveries · received deliveries · events (visits / meetings / audits)","โหลดกราฟไม่ได้ — เครือข่ายบล็อก CDN ของ Chart.js (ตัวเลข/ตารางยังใช้งานได้)":"Charts could not load — the network blocks the Chart.js CDN (numbers and tables still work)","คีย์ข้อมูลจาก SAP · 1 PR มีได้หลายรายการ · ระบบใส่เลขลำดับรายการให้อัตโนมัติ":"Enter data from SAP · one PR can have many items · item numbers are assigned automatically","ทุกการเพิ่ม / แก้ไข / ลบ / กู้คืน ถูกบันทึกอัตโนมัติ (แก้ไขย้อนหลังไม่ได้) · ปุ่ม":"Every add / edit / delete / restore is logged automatically (the log cannot be edited) · The","(ไม่มีทั้งวันที่ต้องการและวันเรียกเข้าได้จริง) จึงไม่ถูกนับในกราฟกำหนดของเข้า / เกินกำหนด":"(no needed-by or confirmed date), so they are not counted in the due / overdue charts","ถ้ามีการแก้ช่องเดียวกันหลังจากนั้น ค่าล่าสุดจะถูกทับ · การย้อนค่าจะถูกบันทึกในประวัติด้วย":"If the same field was edited later, the latest value will be overwritten · the revert is also logged","(ชื่อสินค้า, Supplier, หมายเหตุ, หน่วย) แสดงตามที่กรอก · เปลี่ยนภาษาแล้วหน้าเว็บจะโหลดใหม่":"(item names, suppliers, notes, units) are shown as entered · the page reloads after changing language","· ถ้าลบทั้ง PR ให้กู้คืน PR — รายการข้างในจะกลับมาด้วย · การลบถาวรทำได้เฉพาะ Admin ใน Supabase":"· If a whole PR was deleted, restore the PR and its items come back too · Only an Admin can purge permanently, in Supabase","ย้าย":"Move","ลบ PR":"Delete PR","เอาออก":"Remove","ทั้งใบ (":"(entire PR,","ลบรายการ":"Delete item","เลือกรูป":"Choose photos","บันทึกต่อ":"Save anyway","ลบทั้ง PR":"Delete whole PR","เอารูปออก":"Remove photo","ไปถังขยะ?":"to Trash?","· รายการที่":"· item","ลบรอบรับของ":"Delete delivery lot","รับรวมจะเป็น":"Total received would be","เกินจำนวนสั่ง":"which exceeds the ordered qty","รับเกินจำนวนสั่ง":"Received more than ordered","(กู้คืนได้ทั้งใบ)":"(the whole PR can be restored)","กรุณาระบุวันที่รับ":"Please enter the received date","ย้ายรูปนี้ไปถังขยะ?":"Move this photo to Trash?","ประวัติการแก้ไขรายการนี้":"Change history of this item","วันที่รับต้องไม่เกินวันนี้":"Received date cannot be in the future","แล้ว · กู้คืนได้ที่ ประวัติ & ถังขยะ":"deleted · restore it from History & Trash","ตรวจตัวเลขแล้ว ต้องการบันทึกต่อหรือไม่?":"Have you checked the figures? Save anyway?","(กู้คืนได้ · ไฟล์ใน Google Drive ยังอยู่)":"(restorable · the file stays in Google Drive)","ย้ายรอบรับของนี้ไปถังขยะ? ยอดรับจะถูกหักออก":"Move this delivery lot to Trash? Its quantity will be deducted","ลบรายการแล้ว · กู้คืนได้ที่ ประวัติ & ถังขยะ":"Item deleted · restore it from History & Trash","เอารูปออกแล้ว · กู้คืนได้ที่ ประวัติ & ถังขยะ":"Photo removed · restore it from History & Trash","ยังไม่ได้ตั้งค่าระบบอัปโหลดรูป (GAS_UPLOAD_URL)":"Photo upload is not set up yet (GAS_UPLOAD_URL)","ลบรอบรับของแล้ว · กู้คืนได้ที่ ประวัติ & ถังขยะ":"Delivery lot deleted · restore it from History & Trash","ย่อรูปอัตโนมัติก่อนอัปโหลด · เก็บใน Google Drive":"Photos are resized before upload · stored in Google Drive","ไปถังขยะ? รวมถึงข้อมูล PO, ของเข้า และรูปของรายการนี้":"to Trash? Including this item's PO data, deliveries and photos","กู้คืนข้อมูลนี้กลับมาใช้งาน?":"Restore this record?","บันทึกแล้ว:":"Saved:","บันทึกของเข้าแล้ว:":"Delivery recorded:","ลบแล้ว:":"Deleted:","แนบรูปแล้ว:":"Photos added:","· กู้คืนได้ที่ ประวัติ & ถังขยะ":"· restore it from History & Trash","ก่อน":"first","อยู่ในถังขยะ — กู้คืนที่เมนู":"is in Trash — restore it from","ไม่พบข้อมูล หรือถูกลบไปแล้ว":"Not found, or already deleted","PR ของรายการนี้ถูกลบทั้งใบ — กู้คืน PR ก่อน":"This item's PR was deleted — restore the PR first","รายการ/PR ต้นทางถูกลบอยู่ — กู้คืนรายการหรือ PR ก่อน":"The parent item/PR is deleted — restore it first","ไม่พบข้อมูลในถังขยะ":"Not found in Trash","ย้อนค่าได้เฉพาะ":"Only item edits can be reverted","การแก้ไขรายการ":"item edit","การลบ/กู้คืน ให้จัดการที่หน้าถังขยะ":"Use the Trash page for delete / restore","ไม่พบรายการ (อาจอยู่ในถังขยะ — กู้คืนก่อน)":"Item not found (it may be in Trash — restore it first)","ไม่ได้เลือกรายการ":"No items selected","ไม่มีสิทธิ์บันทึกข้อมูล":"You do not have permission to save","ไม่มีสิทธิ์ลบข้อมูล":"You do not have permission to delete","ไม่มีสิทธิ์กู้คืนข้อมูล":"You do not have permission to restore","ไม่มีสิทธิ์แก้ไขข้อมูล":"You do not have permission to edit","ประเภทข้อมูลไม่ถูกต้อง":"Invalid record type","ไม่พบ Session กรุณา Login ใหม่":"No session — please sign in again","Session หมดอายุ กรุณา Login ใหม่":"Session expired — please sign in again","ไม่มีสิทธิ์แนบรูป":"You do not have permission to attach photos","รหัสรายการไม่ถูกต้อง":"Invalid item ID","ไม่พบรายการนี้":"Item not found","รองรับเฉพาะ JPG / PNG / WEBP":"Only JPG / PNG / WEBP are supported","ไฟล์ว่าง":"Empty file","ไฟล์ใหญ่เกิน 10 MB":"File is larger than 10 MB","บันทึกข้อมูลรูปลง Database ไม่สำเร็จ:":"Could not save the photo record:","ประวัติการแก้ไข":"Change history","วันกำหนดเข้า":"due date"};
+</script>
+<script>
 /* =====================================================================
    CONFIG — ค่าที่เปิดเผยได้เท่านั้น
    ห้ามใส่ service_role / secret key / รหัสผ่าน ลงในไฟล์นี้เด็ดขาด
@@ -543,10 +617,11 @@ const CONFIG = {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const fmtN = n => (n == null || n === '' || !isFinite(n)) ? '–' : Number(n).toLocaleString('en-US', { maximumFractionDigits: 3 });
-const TH_MON = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-const thDate = iso => { if (!iso) return '–'; const p = String(iso).slice(0, 10).split('-').map(Number); return p[2] + ' ' + TH_MON[p[1] - 1] + ' ' + (p[0] + 543); };
+const LANG = window.__LANG || 'th', EN = LANG === 'en', YR = EN ? 0 : 543, LOCALE = EN ? 'en-GB' : 'th-TH';
+const TH_MON = EN ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] : ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const thDate = iso => { if (!iso) return '–'; const p = String(iso).slice(0, 10).split('-').map(Number); return p[2] + ' ' + TH_MON[p[1] - 1] + ' ' + (p[0] + YR); };
 const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
-const nowTh = () => new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }).format(new Date());
+const nowTh = () => new Intl.DateTimeFormat(LOCALE, { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }).format(new Date());
 const errMsg = e => {
   let m = (e && (e.message || e.error_description)) || String(e);
   if (/JWT expired|invalid JWT|not authenticated/i.test(m)) m = 'หมดเวลาการเข้าสู่ระบบ — กรุณาเข้าสู่ระบบใหม่';
@@ -583,6 +658,7 @@ const SVG = {
   print:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
   gantt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h9M7 12h11M5 19h8"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>',
   target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
   truck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>'
@@ -598,7 +674,7 @@ const ST = {
 };
 const stBadge = r => { const s = ST[r.status] || ST.wait_po; return `<span class="badge s-${s.cls}"><i>${s.icon}</i>${s.label}</span>` + (r.is_overdue ? ` <span class="badge s-critical"><i>✕</i>เกินกำหนด</span>` : ''); };
 const FILTERS = [
-  { k: 'active',        label: 'ยังไม่ครบ',     color: '#0b0b0b' },
+  { k: 'active',        label: 'ยังไม่ครบ',     color: 'var(--ink)' },
   { k: 'overdue',       label: 'เกินกำหนด',     color: '#d03b3b' },
   { k: 'wait_po',       label: 'รอ PO',        color: ST.wait_po.color },
   { k: 'wait_delivery', label: 'รอของ',        color: ST.wait_delivery.color },
@@ -846,10 +922,10 @@ function renderTable() {
     <th>วันที่ต้องการ</th><th>วันเรียกเข้า<br>ได้จริง</th><th>รับล่าสุด</th><th>สถานะ</th><th class="c">รูป</th></tr></thead><tbody>${rows.map(r => `
     <tr class="click ${r.is_overdue ? 'late' : ''} ${r.cancelled ? 'cancel' : ''}" data-id="${r.id}">
       ${E ? `<td class="c"><input type="checkbox" class="chk" data-id="${r.id}" ${T.sel.has(r.id) ? 'checked' : ''}></td>` : ''}
-      <td class="prno">${esc(r.pr_no)}</td><td class="c"><span class="lno">${r.line_no}</span></td>
-      <td class="wrap iname"><b>${esc(r.item_name)}</b></td>
-      <td class="num">${fmtN(r.qty)} <small class="muted">${esc(r.unit)}</small></td><td class="num">${Number(r.received_qty) ? fmtN(r.received_qty) : '<span class="muted">–</span>'}</td>
-      <td class="wrap sup">${r.po_no ? `<b>${esc(r.po_no)}</b>` : '<span class="muted">ยังไม่ออก PO</span>'}${r.supplier_name ? `<br><small class="muted">${esc(r.supplier_name)}</small>` : ''}</td>
+      <td class="prno"><span translate="no">${esc(r.pr_no)}</span></td><td class="c"><span class="lno">${r.line_no}</span></td>
+      <td class="wrap iname"><b><span translate="no">${esc(r.item_name)}</span></b></td>
+      <td class="num">${fmtN(r.qty)} <small class="muted"><span translate="no">${esc(r.unit)}</span></small></td><td class="num">${Number(r.received_qty) ? fmtN(r.received_qty) : '<span class="muted">–</span>'}</td>
+      <td class="wrap sup">${r.po_no ? `<b><span translate="no">${esc(r.po_no)}</span></b>` : '<span class="muted">ยังไม่ออก PO</span>'}${r.supplier_name ? `<br><small class="muted"><span translate="no">${esc(r.supplier_name)}</span></small>` : ''}</td>
       <td>${thDate(r.required_date)}</td><td>${r.confirmed_date ? thDate(r.confirmed_date) : '<span class="muted">–</span>'}</td>
       <td>${r.last_received ? thDate(r.last_received) + (r.delivery_count > 1 ? ` <small class="muted">(${r.delivery_count} รอบ)</small>` : '') : '<span class="muted">–</span>'}</td>
       <td class="st">${stBadge(r)}</td><td class="c">${r.attachment_count ? `<span class="badge s-na">${SVG.image.replace('<svg', '<svg style="width:12px;height:12px"')}${r.attachment_count}</span>` : ''}</td>
@@ -878,14 +954,14 @@ async function openDetail(id) {
   const body = `
     <div class="dblock"><h4>${SVG.doc}ข้อมูลรายการ (จาก PR)${E ? `<button class="btn sm" data-act="editItem">${SVG.edit}แก้ไข</button>` : ''}</h4>
       <div class="kv">
-        <div class="span2"><span>รายการ</span><b>${esc(r.item_name)}</b></div>
+        <div class="span2"><span>รายการ</span><b><span translate="no">${esc(r.item_name)}</span></b></div>
         <div><span>จำนวนสั่ง</span><b class="num">${fmtN(r.qty)}</b> ${esc(r.unit)}</div>
         <div><span>วันที่ต้องการเรียกเข้า</span>${thDate(r.required_date)}</div>
         <div class="span4"><span>Remark on SAP</span>${r.remark_sap ? esc(r.remark_sap) : '<span class="muted">–</span>'}</div>
       </div></div>
     <div class="dblock po"><h4>${SVG.cart}ข้อมูล PO${E ? `<button class="btn sm" data-act="editPo">${r.po_no ? SVG.edit + 'แก้ไข' : SVG.plus + 'ใส่ PO'}</button>` : ''}</h4>
       <div class="kv">
-        <div><span>เลข PO</span>${r.po_no ? `<b>${esc(r.po_no)}</b>` : '<span class="muted">ยังไม่ออก PO</span>'}</div>
+        <div><span>เลข PO</span>${r.po_no ? `<b><span translate="no">${esc(r.po_no)}</span></b>` : '<span class="muted">ยังไม่ออก PO</span>'}</div>
         <div><span>Supplier</span>${r.supplier_name ? esc(r.supplier_name) : '<span class="muted">–</span>'}</div>
         <div><span>วันเรียกเข้าได้จริง</span>${r.confirmed_date ? thDate(r.confirmed_date) : '<span class="muted">–</span>'}</div>
         <div><span>หมายเหตุ</span>${r.po_remark ? esc(r.po_remark) : '<span class="muted">–</span>'}</div>
@@ -896,7 +972,7 @@ async function openDetail(id) {
         <span class="muted">${due ? 'กำหนดเข้า ' + thDate(due) : ''} ${late}</span></div>
       <div class="bar" style="height:8px;margin:8px 0 10px"><i style="width:${pct}%"></i></div>
       <div class="tbl-wrap"><table><thead><tr><th class="c">รอบ</th><th>วันที่รับ</th><th class="num">จำนวน</th><th>หมายเหตุ</th>${E ? '<th></th>' : ''}</tr></thead><tbody>
-        ${dels.length ? dels.map((d, i) => `<tr><td class="c">${i + 1}</td><td>${thDate(d.received_date)}</td><td class="num">${fmtN(d.qty)}</td><td class="wrap">${esc(d.remark || '')}</td>${E ? `<td class="c"><button class="icon-btn" data-deldel="${d.id}" title="ลบรอบนี้">${SVG.trash}</button></td>` : ''}</tr>`).join('')
+        ${dels.length ? dels.map((d, i) => `<tr><td class="c">${i + 1}</td><td>${thDate(d.received_date)}</td><td class="num">${fmtN(d.qty)}</td><td class="wrap"><span translate="no">${esc(d.remark || '')}</span></td>${E ? `<td class="c"><button class="icon-btn" data-deldel="${d.id}" title="ลบรอบนี้">${SVG.trash}</button></td>` : ''}</tr>`).join('')
           : `<tr><td colspan="5" class="muted">ยังไม่มีของเข้า</td></tr>`}</tbody></table></div>
       ${E && !r.cancelled ? `<div class="addrow">
         <div class="fld"><label for="ndDate">วันที่รับ *</label><input id="ndDate" class="inp" type="date" value="${todayIso()}" max="${todayIso()}"></div>
@@ -938,7 +1014,7 @@ $('modal').addEventListener('click', async e => {
     const { count } = await sb.from('v_items').select('id', { count: 'exact', head: true }).eq('pr_id', r.pr_id);
     const reason = await askReason('ลบทั้ง PR', `ย้าย <b>PR ${esc(r.pr_no)} ทั้งใบ (${count ?? '?'} รายการ)</b> ไปถังขยะ? <small class="muted">(กู้คืนได้ทั้งใบ)</small>`, true, 'ลบทั้ง PR');
     if (reason === null) return;
-    if (await softDelete('pr_headers', r.pr_id, reason)) { closeModal(); toast(`ลบ PR ${r.pr_no} แล้ว · กู้คืนได้ที่ ประวัติ & ถังขยะ`); refreshTrack(); }
+    if (await softDelete('pr_headers', r.pr_id, reason)) { closeModal(); toast(`ลบแล้ว: PR ${r.pr_no} · กู้คืนได้ที่ ประวัติ & ถังขยะ`); refreshTrack(); }
     return;
   }
   const rv = t.closest('[data-revert]'); if (rv) return revertAudit(Number(rv.dataset.revert), () => openDetail(D.id));
@@ -973,7 +1049,7 @@ async function addDelivery(btn) {
   await busy(btn, async () => {
     const { error } = await sb.from('deliveries').insert({ pr_item_id: D.id, received_date: date, qty, remark: $('ndRmk').value.trim() || null });
     if (error) return toast(errMsg(error), 'err');
-    toast(`บันทึกของเข้า ${fmtN(qty)} ${r.unit} แล้ว`);
+    toast(`บันทึกของเข้าแล้ว: ${fmtN(qty)} ${r.unit}`);
     openDetail(D.id); refreshTrack();
   });
 }
@@ -985,7 +1061,7 @@ function itemForm(r) {
       <div class="fld half"><label for="eiQty">จำนวน *</label><input id="eiQty" class="inp num" type="number" min="0" step="any" value="${Number(r.qty)}"></div>
       <div class="fld half"><label for="eiUnit">หน่วย *</label><input id="eiUnit" class="inp" list="dlUnit" maxlength="30" value="${esc(r.unit)}"></div>
       <div class="fld half"><label for="eiDate">วันที่ต้องการเรียกเข้า</label><input id="eiDate" class="inp" type="date" value="${esc(r.required_date || '')}"></div>
-      <div class="fld"><label for="eiRmk">Remark on SAP</label><textarea id="eiRmk" class="inp" rows="2" maxlength="1000">${esc(r.remark_sap || '')}</textarea></div>
+      <div class="fld"><label for="eiRmk">Remark on SAP</label><textarea id="eiRmk" class="inp" rows="2" maxlength="1000"><span translate="no">${esc(r.remark_sap || '')}</span></textarea></div>
       <div class="fld"><label class="toggle"><input type="checkbox" id="eiCancel" ${r.cancelled ? 'checked' : ''}> ยกเลิกรายการนี้ (ไม่นับเป็นรายการค้าง)</label></div></div>`,
     `<button class="btn" data-act="back">${SVG.left}กลับ</button><span style="flex:1"></span><button class="btn primary" id="eiSave">${SVG.save}บันทึก</button>`);
   $('eiSave').onclick = () => busy($('eiSave'), async () => {
@@ -1014,12 +1090,12 @@ function poForm(ids, cur) {
       <div class="fld half"><label for="poNo">เลข PO *</label><input id="poNo" class="inp" maxlength="60" value="${esc(cur.po_no || '')}" placeholder="เช่น SPO R0413-23"></div>
       <div class="fld half"><label for="poDate">วันเรียกเข้าได้จริง</label><input id="poDate" class="inp" type="date" value="${esc(cur.confirmed_date || '')}"></div>
       <div class="fld"><label for="poSup">Supplier</label><input id="poSup" class="inp" list="dlSup" maxlength="200" value="${esc(cur.supplier_name || '')}" placeholder="พิมพ์เพื่อค้นหา หรือพิมพ์ชื่อใหม่" autocomplete="off"></div>
-      <div class="fld"><label for="poRmk">หมายเหตุ</label><textarea id="poRmk" class="inp" rows="2" maxlength="1000">${esc(cur.po_remark || '')}</textarea></div>
+      <div class="fld"><label for="poRmk">หมายเหตุ</label><textarea id="poRmk" class="inp" rows="2" maxlength="1000"><span translate="no">${esc(cur.po_remark || '')}</span></textarea></div>
     </div><p class="hint">Supplier ที่ยังไม่มีในระบบจะถูกเพิ่มเข้ารายชื่อให้อัตโนมัติ</p>`,
     `${multi ? '<button class="btn" data-close>ยกเลิก</button>' : `<button class="btn" data-act="back">${SVG.left}กลับ</button>`}${!multi && cur.po_no ? `<button class="btn danger-o" id="poClear">${SVG.trash}ล้างข้อมูล PO</button>` : ''}<span style="flex:1"></span><button class="btn primary" id="poSave">${SVG.save}บันทึก</button>`);
   $('poNo').focus();
   if ($('poClear')) $('poClear').onclick = async () => {
-    if (!await askConfirm('ล้างข้อมูล PO', `ล้างเลข PO <b>${esc(cur.po_no)}</b>, Supplier และวันเรียกเข้าได้จริง ออกจากรายการนี้?<br><small class="muted">ย้อนค่ากลับได้จาก “ประวัติการแก้ไข”</small>`, 'ล้าง PO', true)) return;
+    if (!await askConfirm('ล้างข้อมูล PO', `ล้างเลข PO <b><span translate="no">${esc(cur.po_no)}</span></b>, Supplier และวันเรียกเข้าได้จริง ออกจากรายการนี้?<br><small class="muted">ย้อนค่ากลับได้จาก “ประวัติการแก้ไข”</small>`, 'ล้าง PO', true)) return;
     const { error } = await sb.rpc('assign_po', { p_item_ids: ids, p_po_no: '', p_supplier: '', p_confirmed_date: null, p_po_remark: '' });
     if (error) return toast(errMsg(error), 'err');
     toast('ล้างข้อมูล PO แล้ว · ย้อนค่ากลับได้จากประวัติ'); openDetail(ids[0]); refreshTrack();
@@ -1030,7 +1106,7 @@ function poForm(ids, cur) {
     const { data, error } = await sb.rpc('assign_po', { p_item_ids: ids, p_po_no: po, p_supplier: $('poSup').value.trim(),
       p_confirmed_date: $('poDate').value || null, p_po_remark: $('poRmk').value });
     if (error) return toast(errMsg(error), 'err');
-    toast(`บันทึก PO ${po} แล้ว ${data} รายการ`);
+    toast(`บันทึกแล้ว: PO ${po} · ${data} รายการ`);
     loadSuppliers();
     if (multi) { closeModal(); T.sel.clear(); updateBulk(); } else openDetail(ids[0]);
     refreshTrack();
@@ -1077,7 +1153,7 @@ async function uploadFiles(input) {
     msg.innerHTML = `<span class="spinner"></span> กำลังอัปโหลด ${i + 1} / ${files.length}…`;
     try { await uploadOne(files[i]); ok++; } catch (e) { toast(`${files[i].name}: ${errMsg(e)}`, 'err'); }
   }
-  if (ok) { toast(`แนบรูปแล้ว ${ok} รูป`); openDetail(D.id); refreshTrack(); }
+  if (ok) { toast(`แนบรูปแล้ว: ${ok}`); openDetail(D.id); refreshTrack(); }
   else msg.textContent = 'อัปโหลดไม่สำเร็จ';
 }
 function loadImg(img, id, w) {
@@ -1173,7 +1249,7 @@ async function savePr() {
   if (errs.length) return showErrors('ตรวจข้อมูลก่อนบันทึก', errs);
   const { error } = await sb.rpc('save_pr', { p_pr_no: no, p_pr_date: $('cPrDate').value || null, p_items: items });
   if (error) return toast(errMsg(error), 'err');
-  toast(`บันทึก PR ${no} แล้ว ${items.length} รายการ`);
+  toast(`บันทึกแล้ว: PR ${no} · ${items.length} รายการ`);
   resetCreate();
   T.q = no; T.f = 'all'; T.page = 0; $('tQ').value = no;
   go('track');
@@ -1201,12 +1277,12 @@ const AGE = [
   { k: 'b2', label: '8–30 วัน', min: 8, max: 30, color: '#ec835a' },
   { k: 'b3', label: 'มากกว่า 30 วัน', min: 31, max: Infinity, color: '#d03b3b' }
 ];
-const TH_MONTH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TH_MONTH = EN ? ['January','February','March','April','May','June','July','August','September','October','November','December'] : ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const isoUTC = s => { const x = String(s).slice(0, 10).split('-').map(Number); return Date.UTC(x[0], x[1] - 1, x[2]); };
 const dayDiff = (a, b) => Math.round((isoUTC(b) - isoUTC(a)) / 864e5);
 const addDaysIso = (iso, n) => new Date(isoUTC(iso) + n * 864e5).toISOString().slice(0, 10);
 const monthStart = (iso, back) => { const p = iso.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1 - back, 1)).toISOString().slice(0, 10); };
-const thMon = ym => { const p = ym.split('-').map(Number); return TH_MON[p[1] - 1] + ' ' + String(p[0] + 543).slice(2); };
+const thMon = ym => { const p = ym.split('-').map(Number); return TH_MON[p[1] - 1] + ' ' + String(p[0] + YR).slice(2); };
 const dm = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const dueOf = r => r.confirmed_date || r.required_date;
 const supOf = r => r.supplier_name || '(ยังไม่ระบุ Supplier)';
@@ -1219,7 +1295,7 @@ function buildDash() {
   $('page-dash').innerHTML = headerHtml('Dashboard', 'dSub', 'ภาพรวมการส่งของ · Supplier Performance · Lead time',
     `<button class="btn hide-sm" onclick="window.print()">${SVG.print}พิมพ์</button><button class="btn" id="dRefresh" title="ดึงข้อมูลล่าสุด">${SVG.refresh}<span class="hide-sm">รีเฟรช</span></button>`,
     `<div class="fgroup"><label>ช่วงวิเคราะห์ On-time / Supplier / Lead time</label><div class="seg" id="dMonths">${[3, 6, 12].map(m => `<button data-m="${m}" class="${m === DB.months ? 'on' : ''}">${m} เดือน</button>`).join('')}</div></div>
-     <p class="hint" style="margin:0 0 8px;flex:1;min-width:260px">กำหนดของเข้า / เกินกำหนด = ข้อมูล ณ วันนี้ · On-time, Supplier, Lead time = รายการที่<b>รับครบ</b>ในช่วงที่เลือก</p>`) +
+     <p class="hint" style="margin:0 0 8px;flex:1;min-width:260px">กำหนดของเข้า / เกินกำหนด = ข้อมูล ณ วันนี้ · On-time, Supplier, Lead time = รายการที่ <b>รับครบ</b> ในช่วงที่เลือก</p>`) +
     `<main id="dApp">${loaderHtml('กำลังโหลด Dashboard…')}</main>`;
   $('dRefresh').onclick = () => busy($('dRefresh'), () => loadDash(true));
   $('dMonths').onclick = e => { const b = e.target.closest('button'); if (!b) return; DB.months = Number(b.dataset.m); $('dMonths').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderDash(); };
@@ -1296,12 +1372,12 @@ function renderDash() {
 
     <section class="grid g-2-1 mt">
       <div class="card"><div class="card-h"><div><h2>กำหนดของเข้า 14 วันข้างหน้า</h2><p>จำนวนรายการที่ยังไม่ครบ ตามวันกำหนดเข้า · คลิกแท่งเพื่อดูรายการ</p></div></div>
-        <div class="clegend"><span><i class="sw" style="--c:#d03b3b"></i>เลยกำหนดแล้ว</span><span><i class="sw" style="--c:#2a78d6"></i>กำหนดเข้า</span><span><i class="sw" style="--c:#0b0b0b"></i>วันนี้</span></div>
+        <div class="clegend"><span><i class="sw" style="--c:#d03b3b"></i>เลยกำหนดแล้ว</span><span><i class="sw" style="--c:#2a78d6"></i>กำหนดเข้า</span><span><i class="sw" style="--c:var(--ink)"></i>วันนี้</span></div>
         <div class="card-b"><div class="chartbox" id="bUpc"><canvas id="cUpc"></canvas></div></div></div>
       <div class="card"><div class="card-h"><div><h2>รายการเกินกำหนด แยกตามอายุ</h2><p>นับจากวันกำหนดเข้า ถึงวันนี้ · คลิกเพื่อดูรายการ</p></div></div>
         <div class="card-b"><div class="stlist">${bk.map(b => `<div class="strow click" data-list="age:${b.k}"><span><i class="cdot" style="--c:${b.color}"></i>${b.label}</span><div class="bar" style="height:8px;margin:0"><i style="width:${R.overdue.length ? b.n / R.overdue.length * 100 : 0}%;background:${b.color}"></i></div><span class="n num">${b.n}</span></div>`).join('')}</div>
           <h4 class="subh">ต้องตามก่อน (เกินกำหนดนานสุด)</h4>
-          ${R.overdue.length ? `<div class="toplist">${R.overdue.slice(0, 6).map(o => `<div class="click" data-open="${o.r.id}"><span class="badge s-critical"><i>✕</i>${o.age} วัน</span><span class="tl"><b>${esc(o.r.item_name)}</b><small>${esc(supOf(o.r))} · PR ${esc(o.r.pr_no)}</small></span></div>`).join('')}</div>` : '<p class="muted" style="margin:0">ไม่มีรายการเกินกำหนด</p>'}
+          ${R.overdue.length ? `<div class="toplist">${R.overdue.slice(0, 6).map(o => `<div class="click" data-open="${o.r.id}"><span class="badge s-critical"><i>✕</i>${o.age} วัน</span><span class="tl"><b><span translate="no">${esc(o.r.item_name)}</span></b><small>${esc(supOf(o.r))} · PR ${esc(o.r.pr_no)}</small></span></div>`).join('')}</div>` : '<p class="muted" style="margin:0">ไม่มีรายการเกินกำหนด</p>'}
         </div></div>
     </section>
 
@@ -1323,7 +1399,7 @@ function renderDash() {
 
     <section class="card mt"><div class="card-h"><div><h2>สรุปแยก Supplier</h2><p>คลิกแถวเพื่อดูรายการของ Supplier นั้น · ค้าง / เกินกำหนด = ณ วันนี้ · ที่เหลือ = ${DB.months} เดือนล่าสุด</p></div></div>
       <div class="tbl-wrap card-b">${supTbl.length ? `<table><thead><tr><th>Supplier</th><th class="num">ค้าง</th><th class="num">เกินกำหนด</th><th class="num">&gt; 30 วัน</th><th class="num">รับครบ</th><th class="num">ตรงเวลา</th><th>On-time %</th><th class="num">ช้าเฉลี่ย<br><small class="muted">(เฉพาะที่ช้า)</small></th><th class="num">ช้าสุด</th><th class="num">Lead time<br><small class="muted">เฉลี่ย</small></th></tr></thead>
-        <tbody>${supTbl.map(s => `<tr class="click" data-list="sup:${esc(s.name)}"><td class="wrap"><b>${esc(s.name)}</b></td><td class="num">${s.active || '–'}</td><td class="num">${s.overdue ? `<span class="neg">${s.overdue}</span>` : '–'}</td><td class="num">${s.b.b3 ? `<b class="neg">${s.b.b3}</b>` : '–'}</td>
+        <tbody>${supTbl.map(s => `<tr class="click" data-list="sup:${esc(s.name)}"><td class="wrap"><b><span translate="no">${esc(s.name)}</span></b></td><td class="num">${s.active || '–'}</td><td class="num">${s.overdue ? `<span class="neg">${s.overdue}</span>` : '–'}</td><td class="num">${s.b.b3 ? `<b class="neg">${s.b.b3}</b>` : '–'}</td>
           <td class="num">${s.done || '–'}</td><td class="num">${s.measured ? s.ontime + ' / ' + s.measured : '–'}</td><td>${otdBadge(s.otd)}</td><td class="num">${s.avgLate == null ? '–' : fmt1(s.avgLate) + ' วัน'}</td><td class="num">${s.maxLate > 0 ? s.maxLate + ' วัน' : '–'}</td><td class="num">${s.lead == null ? '–' : fmt1(s.lead) + ' วัน'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">ยังไม่มีข้อมูล</div>'}
       <p class="hint" style="margin:10px 0 0">On-time = รับครบ ภายในวันที่ต้องการเรียกเข้า · ช้า (วัน) = วันรับครบ − วันที่ต้องการเรียกเข้า · Lead time = วันรับครบ − วันที่ PR</p></div></section>`;
   drawDashCharts(R, supOver, supOtd, supLead);
@@ -1387,8 +1463,8 @@ function showList(key) {
   const t = R.t, done = k === 'supdone';
   const body = rows.length ? `<div class="tbl-wrap" style="max-height:60vh"><table><thead><tr><th>PR</th><th class="c">#</th><th>รายการ</th><th>PO / Supplier</th><th>${done ? 'วันที่ต้องการ' : 'กำหนดเข้า'}</th><th class="num">${done ? 'รับครบ' : 'ค้าง'}</th><th>สถานะ</th></tr></thead><tbody>${rows.map(r => {
       const due = dueOf(r), age = due && ACTIVE.includes(r.status) ? dayDiff(due, t) : null;
-      return `<tr class="click" data-open="${r.id}"><td class="prno">${esc(r.pr_no)}</td><td class="c"><span class="lno">${r.line_no}</span></td><td class="wrap"><b>${esc(r.item_name)}</b></td>
-        <td class="wrap sup">${r.po_no ? `<b>${esc(r.po_no)}</b>` : '<span class="muted">ยังไม่ออก PO</span>'}<br><small class="muted">${esc(supOf(r))}</small></td>
+      return `<tr class="click" data-open="${r.id}"><td class="prno"><span translate="no">${esc(r.pr_no)}</span></td><td class="c"><span class="lno">${r.line_no}</span></td><td class="wrap"><b><span translate="no">${esc(r.item_name)}</span></b></td>
+        <td class="wrap sup">${r.po_no ? `<b><span translate="no">${esc(r.po_no)}</span></b>` : '<span class="muted">ยังไม่ออก PO</span>'}<br><small class="muted"><span translate="no">${esc(supOf(r))}</span></small></td>
         <td>${done ? thDate(r.required_date) : due ? thDate(due) + (age > 0 ? `<br><small class="neg">เลย ${age} วัน</small>` : '') : '<span class="muted">–</span>'}</td>
         <td class="num">${done ? thDate(r.last_received) + (r.days_late > 0 ? `<br><small class="neg">ช้า ${r.days_late} วัน</small>` : r.days_late != null ? '<br><small class="pos">ตรงเวลา</small>' : '') : fmtN(r.remaining_qty) + ' <small class="muted">' + esc(r.unit) + '</small>'}</td>
         <td class="st">${stBadge(r)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">ไม่มีรายการ</div>';
@@ -1408,9 +1484,9 @@ const targetLinePlugin = {
     if (!o || o.value == null) return;
     const { ctx, chartArea: ca } = chart, ax = o.axis || 'y', sc = chart.scales[ax]; if (!sc) return;
     const px = sc.getPixelForValue(o.value);
-    ctx.save(); ctx.strokeStyle = '#52514e'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath();
+    ctx.save(); ctx.strokeStyle = cssVar('--ink-2'); ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath();
     if (ax === 'y') { ctx.moveTo(ca.left, px); ctx.lineTo(ca.right, px); } else { ctx.moveTo(px, ca.top); ctx.lineTo(px, ca.bottom); }
-    ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#52514e'; ctx.font = '600 11px ' + Chart.defaults.font.family;
+    ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = cssVar('--ink-2'); ctx.font = '600 11px ' + Chart.defaults.font.family;
     if (ax === 'y') { ctx.textAlign = 'right'; ctx.fillText(o.label, ca.right - 4, px - 5); } else { ctx.textAlign = 'left'; ctx.fillText(o.label, px + 4, ca.bottom - 6); }
     ctx.restore();
   }
@@ -1419,14 +1495,15 @@ const barValuePlugin = {
   id: 'barValue',
   afterDatasetsDraw(chart, _a, o) {
     if (!o || !o.enabled) return;
-    const { ctx } = chart; ctx.save(); ctx.font = '600 11.5px ' + Chart.defaults.font.family; ctx.fillStyle = '#0b0b0b'; ctx.textBaseline = 'middle';
+    const { ctx } = chart; ctx.save(); ctx.font = '600 11.5px ' + Chart.defaults.font.family; ctx.fillStyle = cssVar('--ink'); ctx.textBaseline = 'middle';
     chart.getDatasetMeta(0).data.forEach((el, i) => { const v = o.values[i]; if (v == null) return; ctx.textAlign = 'left'; ctx.fillText(o.format(v), Math.min(el.x + 6, chart.chartArea.right - 56), el.y); });
     ctx.restore();
   }
 };
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 function setupCharts() {
   Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-  Chart.defaults.font.size = 11.5; Chart.defaults.color = '#52514e'; Chart.defaults.borderColor = '#e1e0d9';
+  Chart.defaults.font.size = 11.5; Chart.defaults.color = cssVar('--ink-2'); Chart.defaults.borderColor = cssVar('--border');
   Chart.register(targetLinePlugin, barValuePlugin);
   CHART_OK = true;
 }
@@ -1439,7 +1516,25 @@ function mkChart(store, id, config) {
   const c = $(id); if (!c) return;
   if (!CHART_OK) { if (CHART_FAILED && !c.parentElement.querySelector('.nochart')) c.parentElement.insertAdjacentHTML('beforeend', '<div class="empty nochart" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">โหลดกราฟไม่ได้ — เครือข่ายบล็อก CDN ของ Chart.js (ตัวเลข/ตารางยังใช้งานได้)</div>'); return; }
   if (store[id]) store[id].destroy();
-  store[id] = new Chart(c, config);
+  store[id] = new Chart(c, themeChart(config));
+}
+/* ปรับสีกราฟตามธีม + แปลข้อความในกราฟ (กราฟวาดบน canvas ตัวแปลหน้าจอเข้าไม่ถึง) */
+function themeChart(cfg) {
+  const LIGHT = { '#efeee9': cssVar('--border-2'), '#e3e2dc': cssVar('--axis'), '#0b0b0b': cssVar('--ink'), '#fff': cssVar('--surface') };
+  const fix = v => typeof v === 'string' && LIGHT[v] ? LIGHT[v] : Array.isArray(v) ? v.map(fix) : v;
+  (cfg.data.datasets || []).forEach(ds => {
+    ['backgroundColor', 'borderColor', 'pointBorderColor'].forEach(k => { if (ds[k] !== undefined) ds[k] = fix(ds[k]); });
+    if (ds.label) ds.label = tx(ds.label);
+  });
+  if (cfg.data.labels) cfg.data.labels = cfg.data.labels.map(tx);
+  const sc = (cfg.options || {}).scales || {};
+  Object.values(sc).forEach(s => { if (s.grid && s.grid.color) s.grid.color = fix(s.grid.color); });
+  const pl = (cfg.options || {}).plugins || {};
+  if (pl.targetLine && pl.targetLine.label) pl.targetLine.label = tx(pl.targetLine.label);
+  if (pl.barValue && pl.barValue.format) { const f = pl.barValue.format; pl.barValue.format = v => tx(f(v)); }
+  const cb = pl.tooltip && pl.tooltip.callbacks;
+  if (cb && EN) Object.keys(cb).forEach(k => { const f = cb[k]; cb[k] = (...a) => { const o = f(...a); return Array.isArray(o) ? o.map(tx) : tx(o); }; });
+  return cfg;
 }
 function resetDashCharts() { Object.keys(DB.charts).forEach(k => { try { DB.charts[k].destroy(); } catch (e) {} delete DB.charts[k]; }); }
 window.__chartReady.then(ok => {
@@ -1463,7 +1558,7 @@ async function loadSupMap(force) {
   const { data } = await sb.from('suppliers').select('id, name').limit(5000);
   SUP.map = {}; (data || []).forEach(s => { SUP.map[s.id] = s.name; }); SUP.at = Date.now();
 }
-const thDateTime = ts => ts ? new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(ts)) : '–';
+const thDateTime = ts => ts ? new Intl.DateTimeFormat(LOCALE, { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(ts)) : '–';
 function fmtVal(k, v) {
   if (v == null || v === '') return '–';
   if (/_date$/.test(k)) return thDate(v);
@@ -1501,8 +1596,8 @@ const canRevert = (a, d) => APP.canEdit && a.table_name === 'pr_items' && d.kind
 function auditRows(list, withRef) {
   return list.map(a => {
     const d = describeAudit(a);
-    const ref = withRef ? `<td class="wrap">${a.pr_no ? `<span class="prno">${esc(a.pr_no)}</span>` : ''}${a.line_no ? ` <span class="lno">${a.line_no}</span>` : ''}${a.item_name ? `<br><small class="${a.item_id ? 'linkish' : ''}" ${a.item_id ? `data-open="${a.item_id}"` : ''}>${esc(a.item_name)}</small>` : a.table_name === 'suppliers' ? '<small class="muted">Master Supplier</small>' : a.table_name === 'events' ? `<small>${esc((a.new_data || a.old_data || {}).title || '')}</small>` : ''}</td>` : '';
-    return `<tr><td>${thDateTime(a.changed_at)}</td><td>${esc(a.changed_by_name)}</td>
+    const ref = withRef ? `<td class="wrap">${a.pr_no ? `<span class="prno"><span translate="no">${esc(a.pr_no)}</span></span>` : ''}${a.line_no ? ` <span class="lno">${a.line_no}</span>` : ''}${a.item_name ? `<br><small class="${a.item_id ? 'linkish' : ''}" ${a.item_id ? `data-open="${a.item_id}"` : ''}><span translate="no">${esc(a.item_name)}</span></small>` : a.table_name === 'suppliers' ? '<small class="muted">Master Supplier</small>' : a.table_name === 'events' ? `<small><span translate="no">${esc((a.new_data || a.old_data || {}).title || '')}</span></small>` : ''}</td>` : '';
+    return `<tr><td>${thDateTime(a.changed_at)}</td><td><span translate="no">${esc(a.changed_by_name)}</span></td>
       <td><span class="badge s-${d.cls}"><i>${d.icon}</i>${d.label}</span><br><small class="muted">${TBL[a.table_name] || esc(a.table_name)}</small></td>${ref}
       <td class="wrap diff">${d.detail}</td>
       <td>${canRevert(a, d) ? `<button class="btn sm" data-revert="${a.id}" title="เปลี่ยนค่ากลับเป็นค่าก่อนการแก้ไขนี้">${SVG.undo}ย้อนค่า</button>` : ''}</td></tr>`;
@@ -1512,7 +1607,7 @@ async function revertAudit(id, after) {
   const { data: a, error } = await sb.from('v_audit').select('*').eq('id', id).single();
   if (error) return toast(errMsg(error), 'err');
   const d = describeAudit(a);
-  if (!await askConfirm('ย้อนค่ากลับ', `เปลี่ยนค่าของ <b>${esc(a.item_name || '')}</b> กลับเป็นค่าก่อนแก้ไขเมื่อ ${thDateTime(a.changed_at)}:<div class="diff" style="margin-top:8px">${d.diff.map(x => `<div><b>${esc(FIELD[x.k] || x.k)}</b>: ${esc(x.to)} → <b>${esc(x.from)}</b></div>`).join('')}</div><small class="muted">ถ้ามีการแก้ช่องเดียวกันหลังจากนั้น ค่าล่าสุดจะถูกทับ · การย้อนค่าจะถูกบันทึกในประวัติด้วย</small>`, 'ย้อนค่ากลับ')) return;
+  if (!await askConfirm('ย้อนค่ากลับ', `เปลี่ยนค่าของ <b><span translate="no">${esc(a.item_name || '')}</span></b> กลับเป็นค่าก่อนแก้ไขเมื่อ ${thDateTime(a.changed_at)}:<div class="diff" style="margin-top:8px">${d.diff.map(x => `<div><b>${esc(FIELD[x.k] || x.k)}</b>: ${esc(x.to)} → <b>${esc(x.from)}</b></div>`).join('')}</div><small class="muted">ถ้ามีการแก้ช่องเดียวกันหลังจากนั้น ค่าล่าสุดจะถูกทับ · การย้อนค่าจะถูกบันทึกในประวัติด้วย</small>`, 'ย้อนค่ากลับ')) return;
   const { error: e2 } = await sb.rpc('revert_item_change', { p_audit_id: id });
   if (e2) return toast(errMsg(e2), 'err');
   toast('ย้อนค่ากลับแล้ว'); refreshTrack(); if (after) after();
@@ -1538,7 +1633,7 @@ function buildLog() {
     const rs = e.target.closest('[data-restore]');
     if (rs) {
       const [tbl, id] = rs.dataset.restore.split(':');
-      if (!await askConfirm('กู้คืน', `กู้คืน${TBL[tbl] ? ' ' + TBL[tbl] : ''}นี้กลับมาใช้งาน?`, 'กู้คืน')) return;
+      if (!await askConfirm('กู้คืน', `กู้คืนข้อมูลนี้กลับมาใช้งาน?${TBL[tbl] ? ` (${TBL[tbl]})` : ''}`, 'กู้คืน')) return;
       await busy(rs, async () => {
         const { error } = await sb.rpc('restore_record', { p_table: tbl, p_id: Number(id) });
         if (error) return toast(errMsg(error), 'err');
@@ -1570,7 +1665,7 @@ async function loadLog() {
     if (error) { box.innerHTML = errHtml('โหลดถังขยะไม่สำเร็จ', error); return; }
     loadTrashCount();
     box.innerHTML = data.length ? `<table><thead><tr><th>ประเภท</th><th>PR</th><th>รายการ</th><th>รายละเอียด</th><th>ลบเมื่อ</th><th>เหตุผล</th><th></th></tr></thead><tbody>${data.map(x => `
-      <tr><td><span class="badge s-na">${TBL[x.tbl] || esc(x.tbl)}</span></td><td class="prno">${esc(x.pr_no)}</td>
+      <tr><td><span class="badge s-na">${TBL[x.tbl] || esc(x.tbl)}</span></td><td class="prno"><span translate="no">${esc(x.pr_no)}</span></td>
         <td class="wrap">${x.line_no ? `<span class="lno">${x.line_no}</span> ` : ''}${esc(x.item_name || (x.tbl === 'pr_headers' ? 'ทั้งใบ' : ''))}</td>
         <td class="wrap">${esc(String(x.info || '').split(' |')[0])}</td>
         <td>${thDateTime(x.deleted_at)}<br><small class="muted">โดย ${esc(x.deleted_by_name)}</small></td>
@@ -1629,14 +1724,14 @@ const EVT = {
   trial:   { label: 'ทดสอบ / Trial', color: '#b07b00' },
   other:   { label: 'อื่น ๆ', color: '#52514e' }
 };
-const TH_DOW = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
-const TH_DOW_S = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+const TH_DOW = EN ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+const TH_DOW_S = EN ? ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] : ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 const CAL = { view: 'cal', ym: todayIso().slice(0, 7), sel: todayIso(), show: { due: true, rcv: true, evt: true }, done: false, events: [], dels: [], loadedYm: '' };
 const dowOf = iso => new Date(isoUTC(iso)).getUTCDay();
 const monthEndIso = ym => { const p = ym.split('-').map(Number); return new Date(Date.UTC(p[0], p[1], 0)).toISOString().slice(0, 10); };
 const addMonthsYm = (ym, n) => { const p = ym.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1 + n, 1)).toISOString().slice(0, 7); };
-const thMonthFull = ym => { const p = ym.split('-').map(Number); return TH_MONTH[p[1] - 1] + ' ' + (p[0] + 543); };
-const thDateFull = iso => 'วัน' + TH_DOW[dowOf(iso)] + 'ที่ ' + thDate(iso);
+const thMonthFull = ym => { const p = ym.split('-').map(Number); return TH_MONTH[p[1] - 1] + ' ' + (p[0] + YR); };
+const thDateFull = iso => EN ? TH_DOW[dowOf(iso)] + ', ' + thDate(iso) : 'วัน' + TH_DOW[dowOf(iso)] + 'ที่ ' + thDate(iso);
 const hhmm = t => t ? String(t).slice(0, 5) : '';
 function gridOf(ym) {
   const first = ym + '-01', start = addDaysIso(first, -dowOf(first));
@@ -1745,7 +1840,7 @@ function renderCal() {
   for (let k = 0; k < g.n; k++) {
     const iso = addDaysIso(g.start, k), D = dayData(iso, X), out = iso.slice(0, 7) !== CAL.ym;
     const chips = [];
-    D.evt.forEach(e => chips.push(`<span class="ev evt" style="--c:${(EVT[e.event_type] || EVT.other).color}" data-evt="${e.id}" title="${esc(e.title)}">${e.start_date === iso && e.start_time ? `<b>${hhmm(e.start_time)}</b> ` : ''}${esc(e.title)}</span>`));
+    D.evt.forEach(e => chips.push(`<span class="ev evt" translate="no" style="--c:${(EVT[e.event_type] || EVT.other).color}" data-evt="${e.id}" title="${esc(e.title)}">${e.start_date === iso && e.start_time ? `<b>${hhmm(e.start_time)}</b> ` : ''}${esc(e.title)}</span>`));
     if (D.due.length) chips.push(`<span class="ev ${D.late ? 'late' : 'due'}">${D.late ? '✕ เลยกำหนด' : '● กำหนดเข้า'} <b>${D.due.length}</b></span>`);
     if (D.rcv.length) chips.push(`<span class="ev rcv">✓ รับแล้ว <b>${new Set(D.rcv.map(x => x.r.id)).size}</b></span>`);
     const show = chips.slice(0, 4);
@@ -1767,13 +1862,13 @@ function dayDetail(iso) {
   const items = (list, kind) => list.map(o => {
     const r = kind === 'rcv' ? o.r : o;
     return `<div class="pd-row click" data-open="${r.id}">
-      <div class="pd-main"><b>${esc(r.item_name)}</b><small>PR ${esc(r.pr_no)} #${r.line_no}${r.po_no ? ' · PO ' + esc(r.po_no) : ''} · ${esc(supOf(r))}</small></div>
-      <div class="pd-side">${kind === 'rcv' ? `<b class="num pos">+${fmtN(o.d.qty)}</b> <small class="muted">${esc(r.unit)}</small>` : `<span class="num">ค้าง <b>${fmtN(r.remaining_qty)}</b> <small class="muted">${esc(r.unit)}</small></span><br>${stBadge(r)}`}</div></div>`;
+      <div class="pd-main"><b><span translate="no">${esc(r.item_name)}</span></b><small>PR ${esc(r.pr_no)} #${r.line_no}${r.po_no ? ' · PO ' + esc(r.po_no) : ''} · ${esc(supOf(r))}</small></div>
+      <div class="pd-side">${kind === 'rcv' ? `<b class="num pos">+${fmtN(o.d.qty)}</b> <small class="muted"><span translate="no">${esc(r.unit)}</span></small>` : `<span class="num">ค้าง <b>${fmtN(r.remaining_qty)}</b> <small class="muted"><span translate="no">${esc(r.unit)}</span></small></span><br>${stBadge(r)}`}</div></div>`;
   }).join('');
   const evts = D.evt.map(e => { const c = (EVT[e.event_type] || EVT.other); return `<div class="pd-evt click" data-evt="${e.id}" style="--c:${c.color}">
-      <div class="pd-main"><b>${esc(e.title)}</b><small>${esc(c.label)}${e.start_date !== e.end_date ? ` · ${thDate(e.start_date)} – ${thDate(e.end_date)}` : ''}${e.start_time ? ` · ${hhmm(e.start_time)}${e.end_time ? '–' + hhmm(e.end_time) : ''} น.` : ''}</small>
+      <div class="pd-main"><b><span translate="no">${esc(e.title)}</span></b><small>${esc(c.label)}${e.start_date !== e.end_date ? ` · ${thDate(e.start_date)} – ${thDate(e.end_date)}` : ''}${e.start_time ? ` · ${hhmm(e.start_time)}${e.end_time ? '–' + hhmm(e.end_time) : ''} น.` : ''}</small>
       ${e.location || e.supplier_name || e.ref_text ? `<small>${[e.location && '📍 ' + esc(e.location), e.supplier_name && esc(e.supplier_name), e.ref_text && 'อ้างอิง ' + esc(e.ref_text)].filter(Boolean).join(' · ')}</small>` : ''}
-      ${e.note ? `<small class="note">${esc(e.note)}</small>` : ''}</div></div>`; }).join('');
+      ${e.note ? `<small class="note"><span translate="no">${esc(e.note)}</span></small>` : ''}</div></div>`; }).join('');
   const empty = !D.evt.length && !D.due.length && !D.rcv.length;
   return `<div class="pd-date">${esc(thDateFull(iso))}</div>
     <div class="pd-sub">${diff > 0 ? 'อีก ' + diff + ' วัน' : diff === 0 ? 'วันนี้' : 'ผ่านมาแล้ว ' + (-diff) + ' วัน'}</div>
@@ -1805,8 +1900,8 @@ function renderGantt(X, noDue) {
   const head = Array.from({ length: N }, (_, i) => { const iso = addDaysIso(ws, i), w = dowOf(iso); return `<div class="g-d ${w === 0 || w === 6 ? 'we' : ''} ${iso === t ? 'td' : ''}"><b>${i + 1}</b><small>${TH_DOW_S[w]}</small></div>`; }).join('');
   const todayX = t >= ws && t <= we ? `<i class="g-now" style="left:${dayDiff(ws, t) * DW + DW / 2}px"></i>` : '';
   const evRows = evts.map(e => { const c = (EVT[e.event_type] || EVT.other).color, p = pos(e.start_date, e.end_date);
-    return `<div class="g-row click" data-evt="${e.id}"><div class="g-lab"><span class="cdot" style="--c:${c}"></span><span><b>${esc(e.title)}</b><small>${esc((EVT[e.event_type] || EVT.other).label)}${e.location ? ' · ' + esc(e.location) : ''}</small></span></div>
-      <div class="g-track">${todayX}<span class="g-bar evt ${p.cl ? 'cl' : ''} ${p.cr ? 'cr' : ''}" style="left:${p.left}px;width:${p.width}px;--c:${c}" title="${esc(e.title)} · ${thDate(e.start_date)}${e.end_date !== e.start_date ? ' – ' + thDate(e.end_date) : ''}">${esc(e.title)}</span></div></div>`; }).join('');
+    return `<div class="g-row click" data-evt="${e.id}"><div class="g-lab"><span class="cdot" style="--c:${c}"></span><span><b><span translate="no">${esc(e.title)}</span></b><small>${esc((EVT[e.event_type] || EVT.other).label)}${e.location ? ' · ' + esc(e.location) : ''}</small></span></div>
+      <div class="g-track">${todayX}<span class="g-bar evt ${p.cl ? 'cl' : ''} ${p.cr ? 'cr' : ''}" translate="no" style="left:${p.left}px;width:${p.width}px;--c:${c}" title="${esc(e.title)} · ${thDate(e.start_date)}${e.end_date !== e.start_date ? ' – ' + thDate(e.end_date) : ''}"><span translate="no">${esc(e.title)}</span></span></div></div>`; }).join('');
   const itRows = items.map(x => {
     const r = x.r, c = GSTAT[r.status] || GSTAT.wait_po, p = pos(x.start, x.due);
     const late = x.lateEnd && x.lateEnd > x.due ? pos(addDaysIso(x.due, 1), x.lateEnd) : null;
@@ -1814,7 +1909,7 @@ function renderGantt(X, noDue) {
     const marks = (delsBy[r.id] || []).filter(d => d.received_date >= ws && d.received_date <= we)
       .map(d => `<i class="g-mk" style="left:${dayDiff(ws, d.received_date) * DW + DW / 2}px" title="รับ ${fmtN(d.qty)} ${esc(r.unit)} · ${thDate(d.received_date)}"></i>`).join('');
     const dueMk = x.due >= ws && x.due <= we ? `<i class="g-due" style="left:${dayDiff(ws, x.due) * DW + DW - 3}px" title="กำหนดเข้า ${thDate(x.due)}"></i>` : '';
-    return `<div class="g-row click" data-open="${r.id}"><div class="g-lab"><span class="cdot" style="--c:${c}"></span><span><b>${esc(r.item_name)}</b><small>PR ${esc(r.pr_no)} #${r.line_no} · ${esc(supOf(r))}</small></span></div>
+    return `<div class="g-row click" data-open="${r.id}"><div class="g-lab"><span class="cdot" style="--c:${c}"></span><span><b><span translate="no">${esc(r.item_name)}</span></b><small>PR ${esc(r.pr_no)} #${r.line_no} · ${esc(supOf(r))}</small></span></div>
       <div class="g-track">${todayX}<span class="g-bar ${p.cl ? 'cl' : ''} ${p.cr ? 'cr' : ''}" style="left:${p.left}px;width:${p.width}px;--c:${c}" title="${esc(r.item_name)} · ${r.pr_date ? 'PR ' + thDate(r.pr_date) : 'เริ่ม ' + thDate(x.start)} → กำหนดเข้า ${thDate(x.due)} · ${ST[r.status].label}"></span>
         ${late ? `<span class="g-bar late ${late.cr ? 'cr' : ''}" style="left:${late.left}px;width:${late.width}px" title="เลยกำหนด ${dayDiff(x.due, t)} วัน"></span>` : ''}
         ${lateRcv ? `<span class="g-bar late done" style="left:${lateRcv.left}px;width:${lateRcv.width}px" title="รับครบช้า ${dayDiff(x.due, r.last_received)} วัน"></span>` : ''}
@@ -1847,7 +1942,7 @@ function eventForm(ev, presetDate) {
       <div class="fld half"><label for="evT2">เวลาสิ้นสุด</label><input id="evT2" class="inp" type="time" value="${esc(hhmm(v.end_time))}" ${dis}></div>
       <div class="fld half"><label for="evLoc">สถานที่</label><input id="evLoc" class="inp" maxlength="200" value="${esc(v.location || '')}" placeholder="เช่น โรงงาน Supplier ชลบุรี" ${dis}></div>
       <div class="fld half"><label for="evSup">Supplier</label><input id="evSup" class="inp" list="dlSup" maxlength="200" value="${esc(v.supplier_name || '')}" autocomplete="off" ${dis}></div>
-      <div class="fld"><label for="evNote">รายละเอียด / สิ่งที่ต้องเตรียม</label><textarea id="evNote" class="inp" rows="3" maxlength="2000" ${dis}>${esc(v.note || '')}</textarea></div>
+      <div class="fld"><label for="evNote">รายละเอียด / สิ่งที่ต้องเตรียม</label><textarea id="evNote" class="inp" rows="3" maxlength="2000" ${dis}><span translate="no">${esc(v.note || '')}</span></textarea></div>
     </div>`,
     `${ev && E ? `<button class="btn danger-o" id="evDel">${SVG.trash}ลบ</button>` : ''}<span style="flex:1"></span><button class="btn" data-close>${E ? 'ยกเลิก' : 'ปิด'}</button>${E ? `<button class="btn primary" id="evSave">${SVG.save}บันทึก</button>` : ''}`);
   if (!E) return;
@@ -1877,6 +1972,102 @@ function eventForm(ev, presetDate) {
 }
 
 /* =====================================================================
+   ตั้งค่า: ธีม + ภาษา (เก็บใน localStorage ของเบราว์เซอร์เครื่องนี้)
+   ===================================================================== */
+const THEMES = { light: 'สว่าง', dark: 'มืด', system: 'ตามระบบ' };
+function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { toast('บันทึกการตั้งค่าไม่ได้ (เบราว์เซอร์บล็อกการจัดเก็บ)', 'err'); return false; } }
+const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme(t) {
+  const dark = t === 'dark' || (t === 'system' && darkMQ && darkMQ.matches);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  if (CHART_OK) { Chart.defaults.color = cssVar('--ink-2'); Chart.defaults.borderColor = cssVar('--border'); }
+  if (APP.page === 'dash' && DB.rows) renderDash();
+  if (APP.page === 'cal') renderCal();
+}
+if (darkMQ) darkMQ.addEventListener('change', () => { if ((window.__THEME || 'light') === 'system') applyTheme('system'); });
+
+function openSettings() {
+  const T = window.__THEME || 'light';
+  const prev = k => `<span class="tprev ${k}"><i></i><i></i><i></i></span>`;
+  openModal('ตั้งค่า', `<p class="hint" style="margin:0 0 12px">การแสดงผลและภาษา · จำไว้ในเบราว์เซอร์เครื่องนี้</p>
+    <section class="grid">
+      <div class="card"><div class="card-h"><div><h2>ธีม</h2><p>เลือกโหมดสีของหน้าจอ</p></div></div>
+        <div class="card-b"><div class="optgrid" id="setTheme">${Object.keys(THEMES).map(k => `<button class="opt ${T === k ? 'on' : ''}" data-v="${k}">${prev(k)}<b>${THEMES[k]}</b><small>${k === 'system' ? 'เปลี่ยนตามการตั้งค่าของเครื่อง' : k === 'dark' ? 'ถนอมสายตาในที่แสงน้อย' : 'ค่าเริ่มต้น'}</small></button>`).join('')}</div></div></div>
+      <div class="card"><div class="card-h"><div><h2>ภาษา / Language</h2><p>ภาษาของเมนู ปุ่ม หัวตาราง และวันที่</p></div></div>
+        <div class="card-b"><div class="optgrid two" id="setLang">
+          <button class="opt ${LANG === 'th' ? 'on' : ''}" data-v="th" translate="no"><span class="flag">TH</span><b>ภาษาไทย</b><small>วันที่แบบ พ.ศ. · 21 ส.ค. 2566</small></button>
+          <button class="opt ${LANG === 'en' ? 'on' : ''}" data-v="en" translate="no"><span class="flag">EN</span><b>English</b><small>Dates in A.D. · 21 Aug 2023</small></button></div>
+          <div class="info mt">${SVG.info}<div>แปลเฉพาะหน้าจอระบบ — <b>ข้อมูลที่กรอกไว้</b> (ชื่อสินค้า, Supplier, หมายเหตุ, หน่วย) แสดงตามที่กรอก · เปลี่ยนภาษาแล้วหน้าเว็บจะโหลดใหม่</div></div></div></div>
+    </section>
+    <section class="card mt"><div class="card-h"><div><h2>บัญชีผู้ใช้</h2><p>ข้อมูลการเข้าสู่ระบบของเครื่องนี้</p></div></div>
+      <div class="card-b"><div class="kv">
+        <div><span>ชื่อ</span><b translate="no"><span translate="no">${esc(APP.me.full_name || '-')}</span></b></div>
+        <div><span>อีเมล</span><span translate="no">${esc(APP.me.email || '-')}</span></div>
+        <div><span>สิทธิ์</span>${{ admin: 'Admin', purchasing: 'จัดซื้อ', viewer: 'ผู้ดู (ดูอย่างเดียว)' }[APP.me.role] || esc(APP.me.role)}</div>
+        <div><span>เวอร์ชัน</span><span translate="no">${esc(window.__BUILD)}</span></div></div>
+        </div></section>`, `<button class="btn danger-o" id="setOut">ออกจากระบบ</button><span style="flex:1"></span><button class="btn primary" data-close>เสร็จ</button>`, true);
+  $('setTheme').onclick = e => {
+    const b = e.target.closest('[data-v]'); if (!b) return;
+    if (!store('smc_prpo_theme', b.dataset.v)) return;
+    window.__THEME = b.dataset.v; applyTheme(b.dataset.v);
+    $('setTheme').querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === b));
+    toast('เปลี่ยนธีมแล้ว');
+  };
+  $('setLang').onclick = e => {
+    const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === LANG) return;
+    if (!store('smc_prpo_lang', b.dataset.v)) return;
+    try { sessionStorage.setItem('smc_prpo_page', APP.page); sessionStorage.setItem('smc_prpo_openset', '1'); } catch (x) {}
+    location.reload();
+  };
+  $('setOut').onclick = () => $('btnOut').click();
+}
+
+/* ---------------- ตัวแปลหน้าจอ (TH → EN) ----------------
+   แปลเฉพาะข้อความระบบตามพจนานุกรม I18N_EN · ข้อความต้องอยู่ติดขอบที่ไม่ใช่อักษรไทย
+   (กันไม่ให้ไปแปลคำที่อยู่กลางชื่อสินค้า) · ข้ามส่วนที่ติด translate="no" และช่องกรอกข้อมูล */
+let TX_RE = null;
+const TX_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+const HAS_TH = /[฀-๿]/;
+function txInit() {
+  const D = window.I18N_EN || {};
+  const parts = Object.keys(D).sort((a, b) => b.length - a.length).map(k => {
+    const e = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return (HAS_TH.test(k[0]) ? '(?<![\\u0E00-\\u0E7F])' : '') + e + (HAS_TH.test(k[k.length - 1]) ? '(?![\\u0E00-\\u0E7F])' : '');
+  });
+  TX_RE = parts.length ? new RegExp(parts.join('|'), 'g') : null;
+}
+function tx(s) {
+  if (!EN || s == null || !TX_RE) return s;
+  s = String(s);
+  return HAS_TH.test(s) ? s.replace(TX_RE, m => (window.I18N_EN[m] ?? m)) : s;
+}
+function txText(n) {
+  const p = n.parentElement; if (!p || p.closest('[translate="no"],script,style,textarea')) return;
+  const v = n.nodeValue; if (!HAS_TH.test(v)) return;
+  const t = tx(v); if (t !== v) n.nodeValue = t;
+}
+function txEl(el) {
+  if (!el.getAttribute || (el.closest && el.closest('[translate="no"]'))) return;
+  TX_ATTRS.forEach(a => { const v = el.getAttribute(a); if (v && HAS_TH.test(v)) { const t = tx(v); if (t !== v) el.setAttribute(a, t); } });
+}
+function txTree(root) {
+  if (root.nodeType === 3) return txText(root);
+  if (root.nodeType !== 1) return;
+  txEl(root); root.querySelectorAll('*').forEach(txEl);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) txText(n);
+}
+if (EN) {
+  txInit();
+  txTree(document.body);
+  new MutationObserver(ms => ms.forEach(m => {
+    if (m.type === 'characterData') txText(m.target);
+    else if (m.type === 'attributes') txEl(m.target);
+    else m.addedNodes.forEach(txTree);
+  })).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: TX_ATTRS });
+}
+
+/* =====================================================================
    Events + Boot
    ===================================================================== */
 document.addEventListener('click', e => {
@@ -1899,7 +2090,8 @@ async function boot() {
   } catch (e) { $('bootMsg').innerHTML = errHtml('เชื่อมต่อฐานข้อมูลไม่สำเร็จ', e) + '<button class="btn" onclick="location.reload()">ลองใหม่</button>'; return; }
   APP.canEdit = ['admin', 'purchasing'].includes(APP.me.role);
   $('boot').remove();
-  $('sbUser').innerHTML = `${SVG.user}<span>${esc(APP.me.full_name || APP.me.email)}</span><button class="linkbtn" id="btnOut">ออกจากระบบ</button>`;
+  $('sbUser').innerHTML = `${SVG.user}<span translate="no">${esc(APP.me.full_name || APP.me.email)}</span><button class="linkbtn" id="btnOut">ออกจากระบบ</button><button class="icon-btn gear" id="btnSet" title="ตั้งค่า">${SVG.gear}</button>`;
+  $('btnSet').onclick = () => { closeDrawer(); openSettings(); };
   $('sbRole').innerHTML = `<span class="role-tag">${{ admin: 'Admin', purchasing: 'จัดซื้อ', viewer: 'ผู้ดู (ดูอย่างเดียว)' }[APP.me.role] || esc(APP.me.role)}</span>`;
   $('btnOut').onclick = async () => { if (await askConfirm('ออกจากระบบ', 'ต้องการออกจากระบบหรือไม่?', 'ออกจากระบบ')) { await sb.auth.signOut(); location.reload(); } };
   document.querySelectorAll('.edit-only').forEach(el => el.hidden = !APP.canEdit);
@@ -1908,7 +2100,10 @@ async function boot() {
   buildCal();
   if (APP.canEdit) { buildCreate(); buildLog(); loadSuppliers(); loadTrashCount(); }
   $('footR').textContent = window.__BUILD;
-  go('track');
+  let start = 'track';
+  try { start = sessionStorage.getItem('smc_prpo_page') || 'track'; sessionStorage.removeItem('smc_prpo_page'); } catch (e) {}
+  go(start);
+  try { if (sessionStorage.getItem('smc_prpo_openset')) { sessionStorage.removeItem('smc_prpo_openset'); openSettings(); } } catch (e) {}
 }
 boot();
 </script>
