@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>
 /* ดัก error ทุกชนิด: แสดงสาเหตุบนหน้าจอแทนการหมุนค้าง */
-window.__BUILD = 'SMC PR/PO Tracking v1.2 (Supabase)';
+window.__BUILD = 'SMC PR/PO Tracking v1.3 (Supabase)';
 window.__errs = [];
 window.__showFatal = function () {
   var o = document.getElementById('bootMsg');
@@ -357,6 +357,73 @@ details.hist summary::after{content:"แสดง ▾";margin-left:auto;font-siz
 details.hist[open] summary::after{content:"ซ่อน ▴"}
 .diff{font-size:12px;line-height:1.6}
 .linkish{color:var(--actual);cursor:pointer;text-decoration:underline dotted}
+/* ---------- Calendar ---------- */
+.datenav{display:flex;gap:6px;align-items:center}
+.btn.sq{width:34px;padding:0;justify-content:center}
+.mlabel{min-width:150px;text-align:center;font-weight:700;font-size:14px}
+.seg button svg{width:15px;height:15px;vertical-align:-3px;margin-right:4px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:16px 18px 8px}
+.cal-head h2{margin:0;font-size:16px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:4px 18px 18px}
+.cal .dow{font-size:11px;font-weight:600;color:var(--ink-3);text-align:center;padding:4px 0}
+.cal .dow.sun,.cal .day.sun .dn{color:#b42323}
+.cal .day{position:relative;min-height:96px;border:1px solid var(--border-2);border-radius:10px;padding:6px 6px;background:#fff;display:flex;flex-direction:column;gap:3px;cursor:pointer;transition:.15s;min-width:0}
+.cal .day:hover{border-color:var(--axis);box-shadow:0 4px 12px rgba(16,16,16,.06)}
+.cal .day.out{background:#fafaf8;opacity:.6}
+.cal .day .dn{font-size:12px;font-weight:600}
+.cal .day.today{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.cal .day.today .dn::after{content:" วันนี้";font-size:10px;color:var(--brand-red)}
+.cal .day.sel{border-color:var(--actual);box-shadow:0 0 0 2px rgba(42,120,214,.25)}
+.cal .ev{font-size:10.5px;font-weight:600;border-radius:6px;padding:2px 6px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.cal .ev.evt{background:color-mix(in srgb,var(--c) 14%,#fff);box-shadow:inset 3px 0 0 var(--c)}
+.cal .ev.due{background:rgba(42,120,214,.12);color:#1b5fae}
+.cal .ev.late{background:var(--critical-bg);color:#b42323}
+.cal .ev.rcv{background:var(--good-bg);color:#006300}
+.cal .ev.more{color:var(--ink-3);background:none;padding:0 6px}
+@media (max-width:760px){.cal{gap:3px;padding:4px 8px 12px}.cal .day{min-height:64px;padding:4px}.cal .ev{font-size:9.5px;padding:1px 4px}.cal .day.today .dn::after{content:""}}
+.pd-date{font-size:18px;font-weight:700;margin:2px 0 2px}
+.pd-sub{font-size:12.5px;color:var(--ink-3);margin-bottom:12px}
+.pd-row,.pd-evt{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 8px;margin:0 -8px;border-bottom:1px solid var(--border-2);border-radius:8px}
+.pd-row:hover,.pd-evt:hover{background:#f6f6f3}
+.pd-evt{box-shadow:inset 3px 0 0 var(--c);padding-left:12px;margin-left:-4px;background:color-mix(in srgb,var(--c) 6%,#fff);margin-bottom:6px;border:0}
+.pd-main{min-width:0;display:flex;flex-direction:column;gap:1px;font-size:13px}
+.pd-main small{color:var(--ink-3);font-size:11.5px}
+.pd-main small.note{color:var(--ink-2);white-space:pre-wrap;margin-top:2px}
+.pd-side{text-align:right;font-size:12px;flex:none}
+/* ---------- Gantt ---------- */
+.gantt{overflow:auto;max-height:70vh;border:1px solid var(--border-2);border-radius:10px;position:relative}
+.g-row{display:flex;min-width:max-content;border-bottom:1px solid var(--border-2)}
+.g-row.click:hover .g-lab,.g-row.click:hover .g-track{background-color:#f6f9fe}
+.g-lab{position:sticky;left:0;z-index:3;width:260px;flex:none;background:#fff;border-right:1px solid var(--border);padding:6px 10px;display:flex;gap:8px;align-items:center;font-size:12.5px}
+.g-lab span:last-child{min-width:0;display:flex;flex-direction:column}
+.g-lab b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.g-lab small{color:var(--ink-3);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.g-track{position:relative;flex:none;min-height:40px;display:flex;background-image:repeating-linear-gradient(90deg,transparent 0 calc(var(--dw) - 1px),#f1f0ec calc(var(--dw) - 1px) var(--dw))}
+.g-head{position:sticky;top:0;z-index:4;background:var(--surface-2)}
+.g-head .g-lab{background:var(--surface-2);font-weight:600;color:var(--ink-2);font-size:11.5px}
+.g-head .g-track{background:var(--surface-2);min-height:0}
+.g-d{width:var(--dw);flex:none;text-align:center;padding:5px 0;font-size:11px;line-height:1.2;border-right:1px solid var(--border-2)}
+.g-d b{display:block;font-weight:600}
+.g-d small{color:var(--ink-3);font-size:10px}
+.g-d.we{background:#f4f3ef}.g-d.we small{color:#b42323}
+.g-d.td{background:var(--ink);color:#fff}.g-d.td small{color:#ddd}
+.g-sec{position:sticky;left:0;padding:8px 12px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);background:#fbfbf9;border-bottom:1px solid var(--border-2)}
+.g-bar{position:absolute;top:12px;height:16px;border-radius:5px;background:var(--c);opacity:.9}
+.g-bar.cl{border-top-left-radius:0;border-bottom-left-radius:0}
+.g-bar.cr{border-top-right-radius:0;border-bottom-right-radius:0}
+.g-bar.evt{top:9px;height:22px;color:#fff;font-size:11px;font-weight:600;padding:0 8px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-bar.late{background:repeating-linear-gradient(135deg,#d03b3b 0 5px,#f0a0a0 5px 9px);border-radius:0 5px 5px 0}
+.g-bar.late.done{background:repeating-linear-gradient(135deg,#ec835a 0 5px,#f6c3ad 5px 9px)}
+.g-now{position:absolute;top:0;bottom:0;width:2px;background:var(--brand-red);z-index:1;opacity:.7}
+.g-mk{position:absolute;top:13px;width:12px;height:12px;margin-left:-6px;background:#0ca30c;border:2px solid #fff;transform:rotate(45deg);z-index:2;box-shadow:0 0 0 1px #0a7a0a}
+.g-due{position:absolute;top:8px;width:3px;height:24px;background:var(--ink);border-radius:2px;z-index:2}
+.clegend .g-mk.lg,.clegend .g-due.lg,.clegend .g-now.lg{position:static;display:inline-block;margin:0 2px}
+.clegend .g-mk.lg{width:9px;height:9px;margin-left:2px}
+.clegend .g-due.lg{height:12px;width:3px}
+.clegend .g-now.lg{height:12px;width:2px;opacity:1}
+.clegend .sw.hatch{background:repeating-linear-gradient(135deg,#d03b3b 0 3px,#f0a0a0 3px 6px)}
+@media (max-width:760px){.g-lab{width:170px}.g-lab b,.g-lab small{max-width:140px}}
+@media print{.gantt{max-height:none;overflow:visible}.cal .day{min-height:80px}}
 @media print{
   .sidebar,.scrim,.burger,.hactions,.modal,.toasts,.bulkbar,.pager .btn{display:none!important}
   .content{margin-left:0} header{position:static}
@@ -383,6 +450,10 @@ details.hist[open] summary::after{content:"ซ่อน ▴"}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="5" rx="1"/><rect x="12" y="8" width="3" height="9" rx="1"/><rect x="17" y="5" width="3" height="12" rx="1"/></svg>
       Dashboard
     </button>
+    <button class="nav-item" data-page="cal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2M8 18h2"/></svg>
+      ปฏิทิน / Gantt
+    </button>
     <div class="sb-label edit-only">จัดซื้อ</div>
     <button class="nav-item edit-only" data-page="create">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/></svg>
@@ -404,6 +475,7 @@ details.hist[open] summary::after{content:"ซ่อน ▴"}
 <div class="content" id="content">
   <section class="page" id="page-track" hidden></section>
   <section class="page" id="page-dash" hidden></section>
+  <section class="page" id="page-cal" hidden></section>
   <section class="page" id="page-create" hidden></section>
   <section class="page" id="page-log" hidden></section>
   <footer><span>SMC · PR / PO Tracking</span><span id="footR"></span></footer>
@@ -509,6 +581,8 @@ const SVG = {
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
   print:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+  gantt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h9M7 12h11M5 19h8"/></svg>',
   undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>',
   target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
   truck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>'
@@ -646,6 +720,7 @@ function go(page) {
   closeDrawer(); window.scrollTo(0, 0);
   if (page === 'track') refreshTrack();
   if (page === 'dash') loadDash(false);
+  if (page === 'cal') loadCal(false);
   if (page === 'log') loadLog();
   if (page === 'create') { const el = $('cPrNo'); if (el) el.focus(); }
 }
@@ -710,6 +785,7 @@ function applySearch(q, text) {
 async function refreshTrack() {
   DB.stale = true;                                   // ข้อมูลเปลี่ยน → Dashboard โหลดใหม่ครั้งถัดไป
   if (APP.page === 'dash') loadDash(true);
+  if (APP.page === 'cal') loadCal(false);
   await Promise.all([loadCounts(), loadList()]);
 }
 
@@ -1155,15 +1231,7 @@ async function loadDash(force) {
   DB.loading = true;
   if (!DB.rows) $('dApp').innerHTML = loaderHtml('กำลังโหลด Dashboard…');
   try {
-    const cols = 'id, pr_no, line_no, item_name, qty, unit, received_qty, remaining_qty, po_no, supplier_name, required_date, confirmed_date, pr_date, last_received, status, is_overdue, days_late, cancelled';
-    const out = [];
-    for (let from = 0; ; from += 1000) {                     // อ่านทั้งหมด แบ่งหน้าละ 1,000 แถว (ลิมิตของ Supabase)
-      const { data, error } = await sb.from('v_items').select(cols).order('id').range(from, from + 999);
-      if (error) throw error;
-      out.push(...data);
-      if (data.length < 1000) break;
-    }
-    DB.rows = out; DB.stale = false; DB.at = nowTh();
+    await ensureItems(true);
     renderDash();
   } catch (e) {
     $('dApp').innerHTML = errHtml('โหลด Dashboard ไม่สำเร็จ', e);
@@ -1383,10 +1451,11 @@ window.__chartReady.then(ok => {
 /* =====================================================================
    ประวัติ & ถังขยะ
    ===================================================================== */
-const TBL = { pr_headers: 'PR', pr_items: 'รายการ', deliveries: 'ของเข้า', attachments: 'รูป', suppliers: 'Supplier' };
+const TBL = { pr_headers: 'PR', pr_items: 'รายการ', deliveries: 'ของเข้า', attachments: 'รูป', suppliers: 'Supplier', events: 'กิจกรรม' };
 const FIELD = { pr_no: 'เลข PR', pr_date: 'วันที่ PR', item_name: 'รายการ', qty: 'จำนวน', unit: 'หน่วย', required_date: 'วันที่ต้องการ', remark_sap: 'Remark SAP',
   po_no: 'PO', supplier_id: 'Supplier', confirmed_date: 'วันเรียกเข้าได้จริง', po_remark: 'หมายเหตุ PO', cancelled: 'ยกเลิก',
-  received_date: 'วันที่รับ', remark: 'หมายเหตุ', name: 'ชื่อ', active: 'ใช้งาน', file_name: 'ไฟล์' };
+  received_date: 'วันที่รับ', remark: 'หมายเหตุ', name: 'ชื่อ', active: 'ใช้งาน', file_name: 'ไฟล์',
+  title: 'หัวข้อ', event_type: 'ประเภท', start_date: 'วันที่เริ่ม', end_date: 'วันที่สิ้นสุด', start_time: 'เวลาเริ่ม', end_time: 'เวลาสิ้นสุด', location: 'สถานที่', supplier_name: 'Supplier', ref_text: 'อ้างอิง', note: 'รายละเอียด' };
 const SKIP = new Set(['id', 'created_at', 'updated_at', 'created_by', 'deleted_at', 'deleted_by', 'delete_reason', 'pr_id', 'pr_item_id', 'line_no', 'drive_file_id']);
 const SUP = { map: {}, at: 0 };
 async function loadSupMap(force) {
@@ -1401,6 +1470,8 @@ function fmtVal(k, v) {
   if (k === 'supplier_id') return SUP.map[v] || '#' + v;
   if (k === 'cancelled' || k === 'active') return v ? 'ใช่' : 'ไม่';
   if (k === 'qty') return fmtN(v);
+  if (k === 'event_type') return (EVT[v] || {}).label || v;
+  if (/_time$/.test(k)) return String(v).slice(0, 5);
   return String(v);
 }
 function diffOf(o, n) {
@@ -1413,11 +1484,12 @@ function describeAudit(a) {
   if (a.action === 'UPDATE' && !wasDel && isDel) return { kind: 'delete', label: 'ลบ', cls: 'critical', icon: '✕', detail: n.delete_reason ? 'เหตุผล: ' + esc(n.delete_reason) : '<span class="muted">ไม่ระบุเหตุผล</span>' };
   if (a.action === 'UPDATE' && wasDel && !isDel) return { kind: 'restore', label: 'กู้คืน', cls: 'good', icon: '↺', detail: '<span class="muted">กู้คืนจากถังขยะ</span>' };
   if (a.action === 'INSERT') {
-    const lab = { pr_headers: 'สร้าง PR', pr_items: 'เพิ่มรายการ', deliveries: 'บันทึกของเข้า', attachments: 'แนบรูป', suppliers: 'เพิ่ม Supplier' }[T] || 'เพิ่ม';
+    const lab = { pr_headers: 'สร้าง PR', pr_items: 'เพิ่มรายการ', deliveries: 'บันทึกของเข้า', attachments: 'แนบรูป', suppliers: 'เพิ่ม Supplier', events: 'เพิ่มกิจกรรม' }[T] || 'เพิ่ม';
     const det = T === 'pr_headers' ? 'PR ' + esc(n.pr_no) + (n.pr_date ? ' · วันที่ ' + thDate(n.pr_date) : '')
       : T === 'pr_items' ? `${esc(n.item_name)} · ${fmtN(n.qty)} ${esc(n.unit)}${n.required_date ? ' · ต้องการ ' + thDate(n.required_date) : ''}`
       : T === 'deliveries' ? `รับ ${fmtN(n.qty)} · ${thDate(n.received_date)}${n.remark ? ' · ' + esc(n.remark) : ''}`
-      : T === 'attachments' ? esc(n.file_name || 'รูป') : esc(n.name || '');
+      : T === 'attachments' ? esc(n.file_name || 'รูป')
+      : T === 'events' ? `${esc(n.title)} · ${thDate(n.start_date)}${n.end_date && n.end_date !== n.start_date ? ' – ' + thDate(n.end_date) : ''}` : esc(n.name || '');
     return { kind: 'insert', label: lab, cls: 'info', icon: '+', detail: det };
   }
   if (a.action === 'DELETE') return { kind: 'purge', label: 'ลบถาวร', cls: 'critical', icon: '✕', detail: '<span class="muted">ลบถาวรโดย Admin</span>' };
@@ -1429,7 +1501,7 @@ const canRevert = (a, d) => APP.canEdit && a.table_name === 'pr_items' && d.kind
 function auditRows(list, withRef) {
   return list.map(a => {
     const d = describeAudit(a);
-    const ref = withRef ? `<td class="wrap">${a.pr_no ? `<span class="prno">${esc(a.pr_no)}</span>` : ''}${a.line_no ? ` <span class="lno">${a.line_no}</span>` : ''}${a.item_name ? `<br><small class="${a.item_id ? 'linkish' : ''}" ${a.item_id ? `data-open="${a.item_id}"` : ''}>${esc(a.item_name)}</small>` : a.table_name === 'suppliers' ? '<small class="muted">Master Supplier</small>' : ''}</td>` : '';
+    const ref = withRef ? `<td class="wrap">${a.pr_no ? `<span class="prno">${esc(a.pr_no)}</span>` : ''}${a.line_no ? ` <span class="lno">${a.line_no}</span>` : ''}${a.item_name ? `<br><small class="${a.item_id ? 'linkish' : ''}" ${a.item_id ? `data-open="${a.item_id}"` : ''}>${esc(a.item_name)}</small>` : a.table_name === 'suppliers' ? '<small class="muted">Master Supplier</small>' : a.table_name === 'events' ? `<small>${esc((a.new_data || a.old_data || {}).title || '')}</small>` : ''}</td>` : '';
     return `<tr><td>${thDateTime(a.changed_at)}</td><td>${esc(a.changed_by_name)}</td>
       <td><span class="badge s-${d.cls}"><i>${d.icon}</i>${d.label}</span><br><small class="muted">${TBL[a.table_name] || esc(a.table_name)}</small></td>${ref}
       <td class="wrap diff">${d.detail}</td>
@@ -1452,7 +1524,7 @@ function buildLog() {
     `<button class="btn" id="lRefresh" title="ดึงข้อมูลล่าสุด">${SVG.refresh}<span class="hide-sm">รีเฟรช</span></button>`,
     `<div class="fgroup"><label>แสดง</label><div class="seg" id="lTab"><button data-t="trash" class="on">ถังขยะ <span id="lTrashN"></span></button><button data-t="audit">ประวัติทั้งหมด</button></div></div>
      <div class="fgroup search"><label for="lQ">ค้นหาเลข PR</label>${SVG.search}<input id="lQ" class="ctrl" type="search" placeholder="เลข PR…"></div>
-     <div class="fgroup" id="lTblWrap" hidden><label for="lTbl">ประเภท</label><select id="lTbl" class="ctrl"><option value="">ทั้งหมด</option><option value="pr_headers">PR</option><option value="pr_items">รายการ / PO</option><option value="deliveries">ของเข้า</option><option value="attachments">รูป</option><option value="suppliers">Supplier</option></select></div>`) +
+     <div class="fgroup" id="lTblWrap" hidden><label for="lTbl">ประเภท</label><select id="lTbl" class="ctrl"><option value="">ทั้งหมด</option><option value="pr_headers">PR</option><option value="pr_items">รายการ / PO</option><option value="deliveries">ของเข้า</option><option value="attachments">รูป</option><option value="suppliers">Supplier</option><option value="events">กิจกรรม</option></select></div>`) +
     `<main><div class="info" id="lInfo">${SVG.info}<div></div></div>
       <section class="card mt"><div class="tbl-wrap" id="lBody">${loaderHtml('กำลังโหลด…')}</div>
       <div class="pager" id="lPager" hidden><span id="lPgInfo"></span><div style="display:flex;gap:6px"><button class="btn sm" id="lPrev">${SVG.left}ก่อนหน้า</button><button class="btn sm" id="lNext">ถัดไป${SVG.right}</button></div></div></section></main>`;
@@ -1545,6 +1617,266 @@ async function loadItemHistory(id) {
 }
 
 /* =====================================================================
+   ปฏิทิน + Gantt + กิจกรรม
+   - กำหนดเข้า = วันเรียกเข้าได้จริง (ถ้ามี) ไม่งั้นวันที่ต้องการ · เฉพาะรายการที่ยังไม่ครบ
+   - รับแล้ว   = รอบรับของ (deliveries) ตามวันที่รับ
+   - Gantt     = แท่งจากวันที่ PR → วันกำหนดเข้า · เลยกำหนดต่อแท่งแดงถึงวันนี้ · ◆ = วันที่รับของ
+   ===================================================================== */
+const EVT = {
+  visit:   { label: 'ไปดูเครื่องจักร / Supplier', color: '#6250d6' },
+  meeting: { label: 'ประชุม', color: '#eb6834' },
+  audit:   { label: 'Audit / ตรวจประเมิน', color: '#d6336c' },
+  trial:   { label: 'ทดสอบ / Trial', color: '#b07b00' },
+  other:   { label: 'อื่น ๆ', color: '#52514e' }
+};
+const TH_DOW = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+const TH_DOW_S = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+const CAL = { view: 'cal', ym: todayIso().slice(0, 7), sel: todayIso(), show: { due: true, rcv: true, evt: true }, done: false, events: [], dels: [], loadedYm: '' };
+const dowOf = iso => new Date(isoUTC(iso)).getUTCDay();
+const monthEndIso = ym => { const p = ym.split('-').map(Number); return new Date(Date.UTC(p[0], p[1], 0)).toISOString().slice(0, 10); };
+const addMonthsYm = (ym, n) => { const p = ym.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1 + n, 1)).toISOString().slice(0, 7); };
+const thMonthFull = ym => { const p = ym.split('-').map(Number); return TH_MONTH[p[1] - 1] + ' ' + (p[0] + 543); };
+const thDateFull = iso => 'วัน' + TH_DOW[dowOf(iso)] + 'ที่ ' + thDate(iso);
+const hhmm = t => t ? String(t).slice(0, 5) : '';
+function gridOf(ym) {
+  const first = ym + '-01', start = addDaysIso(first, -dowOf(first));
+  const last = monthEndIso(ym), n = dayDiff(start, last) + 1 > 35 ? 42 : 35;
+  return { start, end: addDaysIso(start, n - 1), n, first, last };
+}
+
+async function ensureItems(force) {
+  if (DB.rows && !DB.stale && !force) return DB.rows;
+  const cols = 'id, pr_id, pr_no, line_no, item_name, qty, unit, received_qty, remaining_qty, po_no, supplier_name, required_date, confirmed_date, pr_date, last_received, status, is_overdue, days_late, cancelled, created_at';
+  const out = [];
+  for (let from = 0; ; from += 1000) {                       // อ่านทั้งหมด แบ่งหน้าละ 1,000 แถว
+    const { data, error } = await sb.from('v_items').select(cols).order('id').range(from, from + 999);
+    if (error) throw error;
+    out.push(...data);
+    if (data.length < 1000) break;
+  }
+  DB.rows = out; DB.stale = false; DB.at = nowTh();
+  return out;
+}
+
+function buildCal() {
+  $('page-cal').innerHTML = headerHtml('ปฏิทิน', 'cSubCal', 'กำหนดของเข้า · ของที่รับแล้ว · กิจกรรม (ไปดูเครื่องจักร / ประชุม / Audit)',
+    (APP.canEdit ? `<button class="btn primary" id="calAdd">${SVG.plus}<span class="hide-sm">เพิ่มกิจกรรม</span></button>` : '') +
+    `<button class="btn hide-sm" onclick="window.print()">${SVG.print}พิมพ์</button><button class="btn" id="calRefresh" title="ดึงข้อมูลล่าสุด">${SVG.refresh}<span class="hide-sm">รีเฟรช</span></button>`,
+    `<div class="fgroup"><label>มุมมอง</label><div class="seg" id="calView"><button data-v="cal" class="on">${SVG.cal}ปฏิทิน</button><button data-v="gantt">${SVG.gantt}Gantt</button></div></div>
+     <div class="fgroup"><label>เดือน</label><div class="datenav"><button class="btn sq" data-mstep="-1" title="เดือนก่อน">${SVG.left}</button><span class="mlabel" id="calMonth"></span><button class="btn sq" data-mstep="1" title="เดือนถัดไป">${SVG.right}</button><button class="btn" data-mstep="0">เดือนนี้</button></div></div>
+     <div class="fgroup" id="calShow"><label>แสดง</label><div class="chips">
+       <span class="chip on" data-s="due" style="--c:#2a78d6"><i class="dot"></i>กำหนดเข้า</span>
+       <span class="chip on" data-s="rcv" style="--c:#0ca30c"><i class="dot"></i>รับแล้ว</span>
+       <span class="chip on" data-s="evt" style="--c:#6250d6"><i class="dot"></i>กิจกรรม</span>
+       <span class="chip" data-s="done" style="--c:#86857f" title="Gantt: แสดงรายการที่รับครบแล้วในเดือนนี้ด้วย"><i class="dot"></i>รวมที่รับครบ (Gantt)</span></div></div>`) +
+    `<main id="calApp">${loaderHtml('กำลังโหลดปฏิทิน…')}</main>`;
+  if ($('calAdd')) $('calAdd').onclick = () => eventForm(null, CAL.sel);
+  $('calRefresh').onclick = () => busy($('calRefresh'), () => loadCal(true));
+  $('calView').onclick = e => { const b = e.target.closest('button'); if (!b) return; CAL.view = b.dataset.v; $('calView').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderCal(); };
+  $('page-cal').querySelectorAll('[data-mstep]').forEach(b => b.onclick = () => {
+    const s = Number(b.dataset.mstep), t = todayIso();
+    CAL.ym = s === 0 ? t.slice(0, 7) : addMonthsYm(CAL.ym, s);
+    CAL.sel = CAL.ym === t.slice(0, 7) ? t : CAL.ym + '-01';
+    loadCal(false);
+  });
+  $('calShow').onclick = e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    const k = c.dataset.s;
+    if (k === 'done') CAL.done = !CAL.done; else CAL.show[k] = !CAL.show[k];
+    c.classList.toggle('on', k === 'done' ? CAL.done : CAL.show[k]);
+    renderCal();
+  };
+  $('calApp').addEventListener('click', e => {
+    const ev = e.target.closest('[data-evt]'); if (ev) { e.stopPropagation(); return eventForm(CAL.events.find(x => x.id === Number(ev.dataset.evt))); }
+    const op = e.target.closest('[data-open]'); if (op) { e.stopPropagation(); return openDetail(Number(op.dataset.open)); }
+    const ad = e.target.closest('[data-addevt]'); if (ad) return eventForm(null, ad.dataset.addevt);
+    const day = e.target.closest('.day[data-iso]');
+    if (day) {
+      const iso = day.dataset.iso;
+      if (iso.slice(0, 7) !== CAL.ym) { CAL.ym = iso.slice(0, 7); CAL.sel = iso; return loadCal(false); }
+      CAL.sel = iso;
+      $('calApp').querySelectorAll('.day.sel').forEach(x => x.classList.remove('sel')); day.classList.add('sel');
+      $('calDetail').innerHTML = dayDetail(iso);
+      if (window.innerWidth < 1200) $('calDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+}
+
+async function loadCal(force) {
+  const ym = CAL.ym, g = gridOf(ym);
+  $('calMonth').textContent = thMonthFull(ym);
+  if (CAL.loadedYm !== ym || force) $('calApp').innerHTML = loaderHtml('กำลังโหลด ' + thMonthFull(ym) + '…');
+  try {
+    const [, ev, dl] = await Promise.all([
+      ensureItems(force),
+      sb.from('events').select('*').is('deleted_at', null).lte('start_date', g.end).gte('end_date', g.start).order('start_date').order('start_time', { nullsFirst: true }),
+      sb.from('deliveries').select('id, pr_item_id, received_date, qty').is('deleted_at', null).gte('received_date', g.start).lte('received_date', g.end)
+    ]);
+    if (ev.error) throw ev.error;
+    if (dl.error) throw dl.error;
+    if (ym !== CAL.ym) return;
+    CAL.events = ev.data; CAL.dels = dl.data; CAL.loadedYm = ym;
+    renderCal();
+  } catch (e) { $('calApp').innerHTML = errHtml('โหลดปฏิทินไม่สำเร็จ', e); }
+}
+
+function calIndex() {
+  const byId = {}; (DB.rows || []).forEach(r => { byId[r.id] = r; });
+  const active = (DB.rows || []).filter(r => !r.cancelled && ACTIVE.includes(r.status));
+  return { byId, active };
+}
+function dayData(iso, X) {
+  const t = todayIso();
+  const due = CAL.show.due ? X.active.filter(r => dueOf(r) === iso) : [];
+  const rcv = CAL.show.rcv ? CAL.dels.filter(d => d.received_date === iso && X.byId[d.pr_item_id]).map(d => ({ d, r: X.byId[d.pr_item_id] })) : [];
+  const evt = CAL.show.evt ? CAL.events.filter(e => e.start_date <= iso && e.end_date >= iso) : [];
+  return { due, rcv, evt, late: iso < t };
+}
+
+function renderCal() {
+  if (CAL.loadedYm !== CAL.ym || !DB.rows) return;
+  $('calMonth').textContent = thMonthFull(CAL.ym);
+  const X = calIndex();
+  const noDue = X.active.filter(r => !dueOf(r)).length;
+  $('cSubCal').textContent = `${thMonthFull(CAL.ym)} · กิจกรรม ${CAL.events.filter(e => e.end_date >= CAL.ym + '-01' && e.start_date <= monthEndIso(CAL.ym)).length} · อัปเดต ${DB.at} น.`;
+  if (CAL.view === 'gantt') return renderGantt(X, noDue);
+  const g = gridOf(CAL.ym), t = todayIso();
+  let cells = '';
+  for (let k = 0; k < g.n; k++) {
+    const iso = addDaysIso(g.start, k), D = dayData(iso, X), out = iso.slice(0, 7) !== CAL.ym;
+    const chips = [];
+    D.evt.forEach(e => chips.push(`<span class="ev evt" style="--c:${(EVT[e.event_type] || EVT.other).color}" data-evt="${e.id}" title="${esc(e.title)}">${e.start_date === iso && e.start_time ? `<b>${hhmm(e.start_time)}</b> ` : ''}${esc(e.title)}</span>`));
+    if (D.due.length) chips.push(`<span class="ev ${D.late ? 'late' : 'due'}">${D.late ? '✕ เลยกำหนด' : '● กำหนดเข้า'} <b>${D.due.length}</b></span>`);
+    if (D.rcv.length) chips.push(`<span class="ev rcv">✓ รับแล้ว <b>${new Set(D.rcv.map(x => x.r.id)).size}</b></span>`);
+    const show = chips.slice(0, 4);
+    cells += `<div class="day ${out ? 'out' : ''} ${iso === t ? 'today' : ''} ${iso === CAL.sel ? 'sel' : ''} ${dowOf(iso) === 0 ? 'sun' : ''}" data-iso="${iso}"><span class="dn">${Number(iso.slice(8))}</span>${show.join('')}${chips.length > 4 ? `<span class="ev more">+${chips.length - 4}</span>` : ''}</div>`;
+  }
+  $('calApp').innerHTML = `
+    ${noDue && CAL.show.due ? `<div class="info warnbox">${SVG.info}<div>${noDue} รายการที่ยังไม่ครบ ไม่มีวันกำหนดเข้า จึงไม่แสดงในปฏิทิน</div></div>` : ''}
+    <section class="grid g-2-1 mt">
+      <div class="card"><div class="cal-head"><h2>${thMonthFull(CAL.ym)}</h2>
+        <div class="clegend" style="padding:0">${Object.keys(EVT).map(k => `<span><i class="sw" style="--c:${EVT[k].color}"></i>${EVT[k].label}</span>`).join('')}</div></div>
+        <div class="cal">${TH_DOW_S.map((x, i) => `<div class="dow ${i === 0 ? 'sun' : ''}">${x}</div>`).join('')}${cells}</div></div>
+      <div class="card"><div class="card-h"><div><h2>รายละเอียดวันที่เลือก</h2><p>คลิกวันในปฏิทินเพื่อดู · คลิกรายการเพื่อเปิด</p></div></div>
+        <div class="card-b" id="calDetail">${dayDetail(CAL.sel)}</div></div>
+    </section>`;
+}
+
+function dayDetail(iso) {
+  const X = calIndex(), D = dayData(iso, X), t = todayIso(), diff = dayDiff(t, iso);
+  const items = (list, kind) => list.map(o => {
+    const r = kind === 'rcv' ? o.r : o;
+    return `<div class="pd-row click" data-open="${r.id}">
+      <div class="pd-main"><b>${esc(r.item_name)}</b><small>PR ${esc(r.pr_no)} #${r.line_no}${r.po_no ? ' · PO ' + esc(r.po_no) : ''} · ${esc(supOf(r))}</small></div>
+      <div class="pd-side">${kind === 'rcv' ? `<b class="num pos">+${fmtN(o.d.qty)}</b> <small class="muted">${esc(r.unit)}</small>` : `<span class="num">ค้าง <b>${fmtN(r.remaining_qty)}</b> <small class="muted">${esc(r.unit)}</small></span><br>${stBadge(r)}`}</div></div>`;
+  }).join('');
+  const evts = D.evt.map(e => { const c = (EVT[e.event_type] || EVT.other); return `<div class="pd-evt click" data-evt="${e.id}" style="--c:${c.color}">
+      <div class="pd-main"><b>${esc(e.title)}</b><small>${esc(c.label)}${e.start_date !== e.end_date ? ` · ${thDate(e.start_date)} – ${thDate(e.end_date)}` : ''}${e.start_time ? ` · ${hhmm(e.start_time)}${e.end_time ? '–' + hhmm(e.end_time) : ''} น.` : ''}</small>
+      ${e.location || e.supplier_name || e.ref_text ? `<small>${[e.location && '📍 ' + esc(e.location), e.supplier_name && esc(e.supplier_name), e.ref_text && 'อ้างอิง ' + esc(e.ref_text)].filter(Boolean).join(' · ')}</small>` : ''}
+      ${e.note ? `<small class="note">${esc(e.note)}</small>` : ''}</div></div>`; }).join('');
+  const empty = !D.evt.length && !D.due.length && !D.rcv.length;
+  return `<div class="pd-date">${esc(thDateFull(iso))}</div>
+    <div class="pd-sub">${diff > 0 ? 'อีก ' + diff + ' วัน' : diff === 0 ? 'วันนี้' : 'ผ่านมาแล้ว ' + (-diff) + ' วัน'}</div>
+    ${APP.canEdit ? `<button class="btn primary" data-addevt="${iso}">${SVG.plus}เพิ่มกิจกรรมวันนี้</button>` : ''}
+    ${empty ? `<div class="nophoto" style="margin-top:14px">${SVG.cal}ไม่มีกิจกรรมหรือของเข้าในวันนี้</div>` : ''}
+    ${D.evt.length ? `<h4 class="subh">กิจกรรม (${D.evt.length})</h4>${evts}` : ''}
+    ${D.due.length ? `<h4 class="subh">${D.late ? '<span class="neg">เลยกำหนด — ยังไม่ครบ</span>' : 'กำหนดเข้า'} (${D.due.length})</h4>${items(D.due, 'due')}` : ''}
+    ${D.rcv.length ? `<h4 class="subh">รับแล้ว (${D.rcv.length} รอบ)</h4>${items(D.rcv, 'rcv')}` : ''}`;
+}
+
+/* ---------- Gantt ---------- */
+const GSTAT = { wait_po: '#a5a49c', wait_delivery: '#2a78d6', partial: '#e0a019', complete: '#0ca30c', cancelled: '#c3c2b7' };
+function renderGantt(X, noDue) {
+  const ws = CAL.ym + '-01', we = monthEndIso(CAL.ym), N = dayDiff(ws, we) + 1, t = todayIso();
+  const DW = window.innerWidth < 760 ? 26 : 32;
+  const clip = iso => iso < ws ? ws : iso > we ? we : iso;
+  const pos = (a, b) => ({ left: dayDiff(ws, clip(a)) * DW, width: (dayDiff(clip(a), clip(b)) + 1) * DW, cl: a < ws, cr: b > we });
+  // รายการ
+  const items = (DB.rows || []).filter(r => !r.cancelled && dueOf(r) && (ACTIVE.includes(r.status) || (CAL.done && r.status === 'complete' && r.last_received && r.last_received >= ws && r.last_received <= we)))
+    .map(r => {
+      const start0 = r.pr_date || String(r.created_at || '').slice(0, 10) || dueOf(r);
+      const due = dueOf(r), start = start0 > due ? due : start0;
+      const lateEnd = r.is_overdue ? t : null;
+      const end = lateEnd && lateEnd > due ? lateEnd : (r.status === 'complete' && r.last_received > due ? r.last_received : due);
+      return { r, start, due, end, lateEnd };
+    }).filter(x => x.start <= we && x.end >= ws).sort((a, b) => a.due.localeCompare(b.due) || a.r.pr_no.localeCompare(b.r.pr_no));
+  const evts = CAL.show.evt ? CAL.events.filter(e => e.start_date <= we && e.end_date >= ws) : [];
+  const delsBy = {}; CAL.dels.forEach(d => { (delsBy[d.pr_item_id] = delsBy[d.pr_item_id] || []).push(d); });
+  const head = Array.from({ length: N }, (_, i) => { const iso = addDaysIso(ws, i), w = dowOf(iso); return `<div class="g-d ${w === 0 || w === 6 ? 'we' : ''} ${iso === t ? 'td' : ''}"><b>${i + 1}</b><small>${TH_DOW_S[w]}</small></div>`; }).join('');
+  const todayX = t >= ws && t <= we ? `<i class="g-now" style="left:${dayDiff(ws, t) * DW + DW / 2}px"></i>` : '';
+  const evRows = evts.map(e => { const c = (EVT[e.event_type] || EVT.other).color, p = pos(e.start_date, e.end_date);
+    return `<div class="g-row click" data-evt="${e.id}"><div class="g-lab"><span class="cdot" style="--c:${c}"></span><span><b>${esc(e.title)}</b><small>${esc((EVT[e.event_type] || EVT.other).label)}${e.location ? ' · ' + esc(e.location) : ''}</small></span></div>
+      <div class="g-track">${todayX}<span class="g-bar evt ${p.cl ? 'cl' : ''} ${p.cr ? 'cr' : ''}" style="left:${p.left}px;width:${p.width}px;--c:${c}" title="${esc(e.title)} · ${thDate(e.start_date)}${e.end_date !== e.start_date ? ' – ' + thDate(e.end_date) : ''}">${esc(e.title)}</span></div></div>`; }).join('');
+  const itRows = items.map(x => {
+    const r = x.r, c = GSTAT[r.status] || GSTAT.wait_po, p = pos(x.start, x.due);
+    const late = x.lateEnd && x.lateEnd > x.due ? pos(addDaysIso(x.due, 1), x.lateEnd) : null;
+    const lateRcv = !x.lateEnd && r.status === 'complete' && r.last_received > x.due ? pos(addDaysIso(x.due, 1), r.last_received) : null;
+    const marks = (delsBy[r.id] || []).filter(d => d.received_date >= ws && d.received_date <= we)
+      .map(d => `<i class="g-mk" style="left:${dayDiff(ws, d.received_date) * DW + DW / 2}px" title="รับ ${fmtN(d.qty)} ${esc(r.unit)} · ${thDate(d.received_date)}"></i>`).join('');
+    const dueMk = x.due >= ws && x.due <= we ? `<i class="g-due" style="left:${dayDiff(ws, x.due) * DW + DW - 3}px" title="กำหนดเข้า ${thDate(x.due)}"></i>` : '';
+    return `<div class="g-row click" data-open="${r.id}"><div class="g-lab"><span class="cdot" style="--c:${c}"></span><span><b>${esc(r.item_name)}</b><small>PR ${esc(r.pr_no)} #${r.line_no} · ${esc(supOf(r))}</small></span></div>
+      <div class="g-track">${todayX}<span class="g-bar ${p.cl ? 'cl' : ''} ${p.cr ? 'cr' : ''}" style="left:${p.left}px;width:${p.width}px;--c:${c}" title="${esc(r.item_name)} · ${r.pr_date ? 'PR ' + thDate(r.pr_date) : 'เริ่ม ' + thDate(x.start)} → กำหนดเข้า ${thDate(x.due)} · ${ST[r.status].label}"></span>
+        ${late ? `<span class="g-bar late ${late.cr ? 'cr' : ''}" style="left:${late.left}px;width:${late.width}px" title="เลยกำหนด ${dayDiff(x.due, t)} วัน"></span>` : ''}
+        ${lateRcv ? `<span class="g-bar late done" style="left:${lateRcv.left}px;width:${lateRcv.width}px" title="รับครบช้า ${dayDiff(x.due, r.last_received)} วัน"></span>` : ''}
+        ${dueMk}${marks}</div></div>`;
+  }).join('');
+  $('calApp').innerHTML = `
+    ${noDue ? `<div class="info warnbox">${SVG.info}<div>${noDue} รายการที่ยังไม่ครบ ไม่มีวันกำหนดเข้า จึงไม่แสดงใน Gantt</div></div>` : ''}
+    <section class="card mt"><div class="card-h"><div><h2>Gantt · ${thMonthFull(CAL.ym)}</h2><p>แท่ง = วันที่ PR → วันกำหนดเข้า · คลิกแถวเพื่อเปิดรายละเอียด</p></div>
+      <div class="clegend" style="padding:0">${['wait_po', 'wait_delivery', 'partial', 'complete'].map(k => `<span><i class="sw" style="--c:${GSTAT[k]}"></i>${ST[k].label}</span>`).join('')}<span><i class="sw hatch"></i>เลยกำหนด / ส่งช้า</span><span><i class="g-mk lg"></i>รับของ</span><span><i class="g-due lg"></i>กำหนดเข้า</span><span><i class="g-now lg"></i>วันนี้</span></div></div>
+      <div class="card-b"><div class="gantt" style="--dw:${DW}px">
+        <div class="g-row g-head"><div class="g-lab">รายการ / กิจกรรม</div><div class="g-track">${head}</div></div>
+        ${evRows ? `<div class="g-sec">กิจกรรม (${evts.length})</div>${evRows}` : ''}
+        <div class="g-sec">${CAL.done ? 'ของเข้า (รวมที่รับครบในเดือนนี้)' : 'ของที่ยังไม่ครบ'} (${items.length})</div>
+        ${itRows || '<div class="empty">ไม่มีรายการในเดือนนี้</div>'}
+      </div></div></section>`;  const gt = $('calApp').querySelector('.gantt');      // เลื่อนให้เห็นวันนี้ (หรือต้นเดือน)
+  if (gt && t >= ws && t <= we) gt.scrollLeft = Math.max(0, dayDiff(ws, t) * DW - (gt.clientWidth - 260) / 2);
+}
+
+/* ---------- ฟอร์มกิจกรรม ---------- */
+function eventForm(ev, presetDate) {
+  const E = APP.canEdit, v = ev || { event_type: 'visit', start_date: presetDate || todayIso(), end_date: presetDate || todayIso() };
+  const dis = E ? '' : 'disabled';
+  openModal(ev ? (E ? 'แก้ไขกิจกรรม' : 'กิจกรรม') : 'เพิ่มกิจกรรม', `<div class="fgrid">
+      <div class="fld"><label for="evTitle">หัวข้อ *</label><input id="evTitle" class="inp" maxlength="200" value="${esc(v.title || '')}" placeholder="เช่น ไปดูเครื่องจักรบรรจุที่ Supplier" ${dis}></div>
+      <div class="fld half"><label for="evType">ประเภท</label><select id="evType" class="inp" ${dis}>${Object.keys(EVT).map(k => `<option value="${k}" ${k === v.event_type ? 'selected' : ''}>${EVT[k].label}</option>`).join('')}</select></div>
+      <div class="fld half"><label for="evRef">อ้างอิง PR / PO</label><input id="evRef" class="inp" maxlength="100" value="${esc(v.ref_text || '')}" placeholder="เช่น PR 123080054 / PO SPO R0413-23" ${dis}></div>
+      <div class="fld half"><label for="evStart">วันที่เริ่ม *</label><input id="evStart" class="inp" type="date" value="${esc(v.start_date || '')}" ${dis}></div>
+      <div class="fld half"><label for="evEnd">วันที่สิ้นสุด *</label><input id="evEnd" class="inp" type="date" value="${esc(v.end_date || '')}" ${dis}></div>
+      <div class="fld half"><label for="evT1">เวลาเริ่ม</label><input id="evT1" class="inp" type="time" value="${esc(hhmm(v.start_time))}" ${dis}></div>
+      <div class="fld half"><label for="evT2">เวลาสิ้นสุด</label><input id="evT2" class="inp" type="time" value="${esc(hhmm(v.end_time))}" ${dis}></div>
+      <div class="fld half"><label for="evLoc">สถานที่</label><input id="evLoc" class="inp" maxlength="200" value="${esc(v.location || '')}" placeholder="เช่น โรงงาน Supplier ชลบุรี" ${dis}></div>
+      <div class="fld half"><label for="evSup">Supplier</label><input id="evSup" class="inp" list="dlSup" maxlength="200" value="${esc(v.supplier_name || '')}" autocomplete="off" ${dis}></div>
+      <div class="fld"><label for="evNote">รายละเอียด / สิ่งที่ต้องเตรียม</label><textarea id="evNote" class="inp" rows="3" maxlength="2000" ${dis}>${esc(v.note || '')}</textarea></div>
+    </div>`,
+    `${ev && E ? `<button class="btn danger-o" id="evDel">${SVG.trash}ลบ</button>` : ''}<span style="flex:1"></span><button class="btn" data-close>${E ? 'ยกเลิก' : 'ปิด'}</button>${E ? `<button class="btn primary" id="evSave">${SVG.save}บันทึก</button>` : ''}`);
+  if (!E) return;
+  $('evTitle').focus();
+  $('evStart').onchange = () => { if (!$('evEnd').value || $('evEnd').value < $('evStart').value) $('evEnd').value = $('evStart').value; };
+  $('evSave').onclick = () => busy($('evSave'), async () => {
+    const row = { title: $('evTitle').value.trim(), event_type: $('evType').value, start_date: $('evStart').value, end_date: $('evEnd').value || $('evStart').value,
+      start_time: $('evT1').value || null, end_time: $('evT2').value || null, location: $('evLoc').value.trim() || null,
+      supplier_name: $('evSup').value.trim() || null, ref_text: $('evRef').value.trim() || null, note: $('evNote').value.trim() || null };
+    const errs = [];
+    if (!row.title) errs.push('กรุณาระบุหัวข้อ');
+    if (!row.start_date) errs.push('กรุณาระบุวันที่เริ่ม');
+    if (row.end_date < row.start_date) errs.push('วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่ม');
+    if (row.start_date === row.end_date && row.start_time && row.end_time && row.end_time < row.start_time) errs.push('เวลาสิ้นสุดต้องไม่ก่อนเวลาเริ่ม');
+    if (errs.length) return showErrors('ตรวจข้อมูลก่อนบันทึก', errs);
+    const { error } = ev ? await sb.from('events').update(row).eq('id', ev.id) : await sb.from('events').insert(row);
+    if (error) return toast(errMsg(error), 'err');
+    closeModal(); toast(ev ? 'บันทึกการแก้ไขกิจกรรมแล้ว' : 'เพิ่มกิจกรรมแล้ว');
+    CAL.sel = row.start_date; CAL.ym = row.start_date.slice(0, 7);
+    if (APP.page === 'cal') loadCal(false); else go('cal');
+  });
+  if ($('evDel')) $('evDel').onclick = async () => {
+    const reason = await askReason('ลบกิจกรรม', `ย้าย “${esc(ev.title)}” ไปถังขยะ? <small class="muted">(กู้คืนได้)</small>`, false);
+    if (reason === null) return;
+    if (await softDelete('events', ev.id, reason)) { closeModal(); toast('ลบกิจกรรมแล้ว · กู้คืนได้ที่ ประวัติ & ถังขยะ'); loadCal(false); }
+  };
+}
+
+/* =====================================================================
    Events + Boot
    ===================================================================== */
 document.addEventListener('click', e => {
@@ -1573,6 +1905,7 @@ async function boot() {
   document.querySelectorAll('.edit-only').forEach(el => el.hidden = !APP.canEdit);
   buildTrack();
   buildDash();
+  buildCal();
   if (APP.canEdit) { buildCreate(); buildLog(); loadSuppliers(); loadTrashCount(); }
   $('footR').textContent = window.__BUILD;
   go('track');
