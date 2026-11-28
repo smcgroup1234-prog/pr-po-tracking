@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PR / PO Tracking</title>
+<title>PR / PO Tracking · SMC</title>
+<link rel="icon" type="image/png" href="https://raw.githubusercontent.com/chakkawan01702-commits/Logo-smc/main/SMC_favicon_128.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -19,6 +20,8 @@
   .hidden{display:none!important}
   /* layout */
   header{background:var(--primary);color:#fff;padding:0 20px;height:56px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:20}
+  .logo{height:34px;width:34px;border-radius:8px;background:#fff;padding:3px;object-fit:contain}
+  .login .logo{height:64px;width:64px;display:block;margin:0 auto 12px;border:1px solid var(--line)}
   header h1{font-size:17px;margin:0;font-weight:600;white-space:nowrap}
   nav{display:flex;gap:4px;margin-left:12px}
   nav button{background:transparent;border:0;color:#cfdcf0;padding:8px 14px;border-radius:8px;cursor:pointer}
@@ -121,8 +124,9 @@
 <!-- ============ LOGIN ============ -->
 <div id="view-login" class="hidden">
   <div class="card login">
-    <h2>PR / PO Tracking</h2>
-    <p class="muted small" style="margin-top:0">เข้าสู่ระบบด้วยบัญชีของคุณ</p>
+    <img class="logo" src="https://raw.githubusercontent.com/chakkawan01702-commits/Logo-smc/main/SMC_favicon_128.png" alt="SMC">
+    <h2 style="text-align:center">PR / PO Tracking</h2>
+    <p class="muted small" style="margin-top:0;text-align:center">เข้าสู่ระบบด้วยบัญชีของคุณ</p>
     <form id="login-form" class="grid">
       <div><label>อีเมล</label><input id="login-email" type="email" required autocomplete="username"></div>
       <div><label>รหัสผ่าน</label><input id="login-pass" type="password" required autocomplete="current-password"></div>
@@ -134,6 +138,7 @@
 <!-- ============ APP ============ -->
 <div id="view-app" class="hidden">
   <header>
+    <img class="logo" src="https://raw.githubusercontent.com/chakkawan01702-commits/Logo-smc/main/SMC_favicon_128.png" alt="SMC">
     <h1>PR / PO Tracking</h1>
     <nav>
       <button data-page="track" class="active">ติดตาม</button>
