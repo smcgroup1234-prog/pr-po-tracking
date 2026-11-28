@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR / PO Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#fff; --line:#e3e7ee; --text:#1c2433; --muted:#6b7588;
+    --primary:#1f4e8c; --primary-2:#2b64b0; --danger:#c62f2f; --ok:#1d8a4e; --warn:#b7791f; --info:#2b64b0;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'IBM Plex Sans Thai',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+  button,input,select,textarea{font:inherit}
+  .hidden{display:none!important}
+  /* layout */
+  header{background:var(--primary);color:#fff;padding:0 20px;height:56px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:20}
+  header h1{font-size:17px;margin:0;font-weight:600;white-space:nowrap}
+  nav{display:flex;gap:4px;margin-left:12px}
+  nav button{background:transparent;border:0;color:#cfdcf0;padding:8px 14px;border-radius:8px;cursor:pointer}
+  nav button.active,nav button:hover{background:rgba(255,255,255,.14);color:#fff}
+  .user{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;white-space:nowrap}
+  .user .role{background:rgba(255,255,255,.18);padding:2px 8px;border-radius:20px}
+  main{max-width:1400px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  /* buttons */
+  .btn{border:1px solid var(--line);background:#fff;color:var(--text);padding:7px 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:#c3cad6}
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn.primary:hover{background:var(--primary-2)}
+  .btn.danger{color:var(--danger)}
+  .btn.sm{padding:4px 10px;font-size:13px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.ghost{border-color:transparent;background:transparent}
+  header .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+  /* forms */
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+  input,select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;color:var(--text)}
+  input:focus,select:focus,textarea:focus{outline:2px solid #bcd3f2;border-color:var(--primary-2)}
+  .grid{display:grid;gap:12px}
+  .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:800px){.g2,.g3,.g4{grid-template-columns:1fr} nav button{padding:8px 8px} header h1{display:none}}
+  /* chips */
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;min-width:110px;text-align:left}
+  .chip .n{font-size:20px;font-weight:700;display:block;line-height:1.2}
+  .chip .t{font-size:12px;color:var(--muted)}
+  .chip.active{border-color:var(--primary);box-shadow:0 0 0 2px #d3e2f7}
+  .chip.overdue .n{color:var(--danger)}
+  /* toolbar */
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+  .toolbar .grow{flex:1;min-width:220px}
+  /* table */
+  .tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--radius);background:#fff}
+  table{border-collapse:collapse;width:100%;min-width:1100px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#f7f9fc;font-weight:600;font-size:12px;color:var(--muted);position:sticky;top:0;white-space:nowrap}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#f6f9ff}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  td.nowrap{white-space:nowrap}
+  tr.is-overdue td:first-child{box-shadow:inset 3px 0 0 var(--danger)}
+  tr.is-cancelled{color:var(--muted)} tr.is-cancelled .name{text-decoration:line-through}
+  .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:500;white-space:nowrap}
+  .b-wait_po{background:#eef0f4;color:#4b5567}
+  .b-wait_delivery{background:#e5eefb;color:var(--info)}
+  .b-partial{background:#fdf2dc;color:var(--warn)}
+  .b-complete{background:#e2f4ea;color:var(--ok)}
+  .b-cancelled{background:#eef0f4;color:#8a93a3}
+  .b-overdue{background:#fde6e6;color:var(--danger);margin-left:4px}
+  .muted{color:var(--muted)} .small{font-size:12px}
+  .pager{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;flex-wrap:wrap}
+  .empty{padding:40px;text-align:center;color:var(--muted)}
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(20,28,45,.45);display:flex;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:30px 12px}
+  .modal{background:#fff;border-radius:12px;width:100%;max-width:860px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+  .modal.narrow{max-width:520px}
+  .modal-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .modal-h h2{margin:0;font-size:16px}
+  .modal-h .x{margin-left:auto}
+  .modal-b{padding:18px}
+  .section{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+  .section h3{margin:0 0 10px;font-size:14px;display:flex;align-items:center;gap:8px}
+  .section h3 .btn{margin-left:auto}
+  .kv{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 16px}
+  .kv div span{display:block;font-size:12px;color:var(--muted)}
+  @media(max-width:800px){.kv{grid-template-columns:1fr 1fr}}
+  .progress{height:8px;background:#edf0f5;border-radius:10px;overflow:hidden;margin-top:6px}
+  .progress i{display:block;height:100%;background:var(--ok)}
+  .mini td,.mini th{padding:6px 8px;font-size:13px}
+  .mini{min-width:0}
+  .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+  .ph{border:1px solid var(--line);border-radius:8px;overflow:hidden;position:relative;background:#f7f9fc}
+  .ph img{width:100%;height:120px;object-fit:cover;display:block}
+  .ph .cap{font-size:11px;padding:4px 6px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ph .del{position:absolute;top:4px;right:4px;background:rgba(255,255,255,.9);border:0;border-radius:6px;cursor:pointer;color:var(--danger);padding:2px 6px}
+  /* create PR */
+  .items-tbl{min-width:900px}
+  .items-tbl td{padding:6px;cursor:default}
+  .items-tbl tbody tr:hover{background:transparent}
+  .notice{background:#fff8e6;border:1px solid #f1dca6;color:#7a5a12;padding:10px 12px;border-radius:8px;margin:10px 0}
+  /* login */
+  .login{max-width:380px;margin:12vh auto}
+  .login h2{margin:0 0 4px}
+  /* toast */
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:99;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .toast{background:#1c2433;color:#fff;padding:10px 16px;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.2);max-width:90vw}
+  .toast.err{background:var(--danger)}
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .chk{width:16px;height:16px;cursor:pointer}
+  .bulkbar{display:flex;align-items:center;gap:10px;background:#e8f0fb;border:1px solid #c9dbf3;padding:8px 12px;border-radius:8px;margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="view-login" class="hidden">
+  <div class="card login">
+    <h2>PR / PO Tracking</h2>
+    <p class="muted small" style="margin-top:0">เข้าสู่ระบบด้วยบัญชีของคุณ</p>
+    <form id="login-form" class="grid">
+      <div><label>อีเมล</label><input id="login-email" type="email" required autocomplete="username"></div>
+      <div><label>รหัสผ่าน</label><input id="login-pass" type="password" required autocomplete="current-password"></div>
+      <button class="btn primary" type="submit" id="login-btn">เข้าสู่ระบบ</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="view-app" class="hidden">
+  <header>
+    <h1>PR / PO Tracking</h1>
+    <nav>
+      <button data-page="track" class="active">ติดตาม</button>
+      <button data-page="create" class="edit-only">สร้าง / เพิ่ม PR</button>
+    </nav>
+    <div class="user">
+      <span id="user-name"></span><span class="role" id="user-role"></span>
+      <button class="btn sm" id="logout-btn">ออกจากระบบ</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ----- TRACK ----- -->
+    <section id="page-track">
+      <div class="chips" id="chips"></div>
+      <div class="toolbar">
+        <div class="grow"><label>ค้นหา (PR / PO / รายการ / Supplier)</label><input id="f-q" placeholder="พิมพ์เพื่อค้นหา..."></div>
+        <div><label>เรียงตาม</label>
+          <select id="f-sort">
+            <option value="pr_desc">PR ล่าสุด</option>
+            <option value="due_asc">วันเรียกเข้า (ใกล้สุดก่อน)</option>
+            <option value="updated_desc">แก้ไขล่าสุด</option>
+          </select>
+        </div>
+        <button class="btn" id="f-reset">ล้างตัวกรอง</button>
+      </div>
+      <div class="bulkbar hidden" id="bulkbar">
+        <b id="bulk-count">0</b> รายการที่เลือก
+        <button class="btn primary sm" id="bulk-po">ใส่ PO / Supplier</button>
+        <button class="btn sm ghost" id="bulk-clear">ยกเลิกการเลือก</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th class="edit-only" style="width:34px"><input type="checkbox" class="chk" id="chk-all" title="เลือกทั้งหน้า"></th>
+            <th>PR</th><th>#</th><th>รายการ</th><th class="num">สั่ง</th><th class="num">รับแล้ว</th><th>หน่วย</th>
+            <th>PO</th><th>Supplier</th><th>วันต้องการ</th><th>วันยืนยัน</th><th>รับล่าสุด</th><th>สถานะ</th><th>รูป</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span class="muted small" id="pager-info"></span>
+        <div><button class="btn sm" id="pg-prev">‹ ก่อนหน้า</button> <button class="btn sm" id="pg-next">ถัดไป ›</button></div>
+      </div>
+    </section>
+
+    <!-- ----- CREATE PR ----- -->
+    <section id="page-create" class="hidden">
+      <div class="card">
+        <div class="grid g3">
+          <div><label>เลข PR (SAP) *</label><input id="c-prno" placeholder="เช่น 123080054"></div>
+          <div><label>วันที่ PR</label><input id="c-prdate" type="date"></div>
+        </div>
+        <div id="c-existing" class="notice hidden"></div>
+        <h3 style="font-size:14px;margin:18px 0 8px">รายการ <span class="muted small">(ระบบใส่เลขลำดับให้อัตโนมัติ)</span></h3>
+        <div class="tbl-wrap">
+          <table class="items-tbl">
+            <thead><tr><th style="width:44px">#</th><th>รายการ *</th><th style="width:130px" class="num">จำนวน *</th><th style="width:110px">หน่วย *</th><th style="width:160px">วันที่ต้องการเรียกเข้า</th><th>Remark on SAP</th><th style="width:44px"></th></tr></thead>
+            <tbody id="c-items"></tbody>
+          </table>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn" id="c-add">+ เพิ่มรายการ</button>
+          <span class="muted small" style="align-self:center">กด Enter ที่ช่องสุดท้ายเพื่อเพิ่มแถวใหม่</span>
+          <button class="btn primary" id="c-save" style="margin-left:auto">บันทึก PR</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast"></div>
+<datalist id="dl-suppliers"></datalist>
+<datalist id="dl-units"><option>KG</option><option>G</option><option>ซอง</option><option>ชิ้น</option><option>กล่อง</option><option>ม้วน</option><option>ลิตร</option><option>ถุง</option><option>EA</option></datalist>
+
+<script>
+/* =====================================================================
+   CONFIG — แก้ 3 ค่านี้ให้ตรงกับระบบของกิว
+   (anon key ออกแบบมาให้อยู่ฝั่งหน้าเว็บได้ ความปลอดภัยอยู่ที่ RLS ใน Database)
+   ===================================================================== */
+const CONFIG = {
+  SUPABASE_URL: 'https://ruzkghcsjqudaghtdvrf.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_oFeO5PHamNQXdwbYncer2Q_Gvh0NMDK',
+  GAS_UPLOAD_URL: 'https://script.google.com/macros/s/YOUR-DEPLOYMENT-ID/exec',
+  PAGE_SIZE: 50,
+  IMAGE_MAX_SIDE: 1600,   // px — ย่อรูปก่อนอัปโหลด
+  IMAGE_QUALITY: 0.82
+};
+
+const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+
+const STATUS = {
+  wait_po:       'รอ PO',
+  wait_delivery: 'รอของ',
+  partial:       'เข้าบางส่วน',
+  complete:      'ครบ',
+  cancelled:     'ยกเลิก'
+};
+
+const state = {
+  profile: null,
+  canEdit: false,
+  page: 0,
+  total: 0,
+  filter: { q: '', status: 'active', sort: 'pr_desc' }, // active = ทุกสถานะยกเว้นครบ/ยกเลิก
+  rows: [],
+  selected: new Set()
+};
+
+/* ---------------- utils ---------------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function fmtDate(d) {
+  if (!d) return '–';
+  const [y, m, dd] = String(d).slice(0, 10).split('-');
+  return `${dd}/${m}/${y}`;
+}
+function fmtNum(n) {
+  if (n === null || n === undefined || n === '') return '–';
+  return Number(n).toLocaleString('en-US', { maximumFractionDigits: 3 });
+}
+function todayTH() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date()); // YYYY-MM-DD
+}
+function toast(msg, isErr = false) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (isErr ? ' err' : '');
+  t.textContent = msg;
+  $('#toast').appendChild(t);
+  setTimeout(() => t.remove(), isErr ? 6000 : 3000);
+}
+function errMsg(e) {
+  const m = e?.message || String(e);
+  if (/row-level security/i.test(m)) return 'ไม่มีสิทธิ์ทำรายการนี้';
+  if (/check constraint.*qty/i.test(m)) return 'จำนวนต้องมากกว่า 0';
+  if (/check constraint/i.test(m)) return 'ข้อมูลไม่ครบหรือไม่ถูกต้อง';
+  if (/JWT|session/i.test(m)) return 'Session หมดอายุ กรุณา Login ใหม่';
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ต';
+  return m;
+}
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+async function busy(btn, fn) {
+  const html = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  try { return await fn(); } finally { btn.disabled = false; btn.innerHTML = html; }
+}
+function driveThumb(id, w = 400) { return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${w}`; }
+function driveView(id) { return `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`; }
+function statusBadge(r) {
+  let h = `<span class="badge b-${r.status}">${STATUS[r.status] || r.status}</span>`;
+  if (r.is_overdue) h += `<span class="badge b-overdue">เกินกำหนด</span>`;
+  return h;
+}
+
+/* ---------------- auth ---------------- */
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  await busy($('#login-btn'), async () => {
+    const { error } = await sb.auth.signInWithPassword({
+      email: $('#login-email').value.trim(), password: $('#login-pass').value
+    });
+    if (error) toast('เข้าสู่ระบบไม่สำเร็จ: ' + (error.message === 'Invalid login credentials' ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : error.message), true);
+  });
+});
+$('#logout-btn').addEventListener('click', () => sb.auth.signOut());
+
+let booted = false;
+sb.auth.onAuthStateChange((event, session) => {
+  if (!session) { booted = false; showLogin(); return; }
+  if (!booted && (event === 'INITIAL_SESSION' || event === 'SIGNED_IN')) { booted = true; setTimeout(startApp, 0); }
+});
+
+function showLogin() {
+  $('#view-app').classList.add('hidden');
+  $('#view-login').classList.remove('hidden');
+  $('#modal-root').innerHTML = '';
+}
+
+async function startApp() {
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return showLogin();
+  const { data: prof, error } = await sb.from('profiles').select('full_name, role').eq('id', user.id).single();
+  if (error) { toast('โหลดข้อมูลผู้ใช้ไม่ได้: ' + errMsg(error), true); return; }
+  state.profile = prof;
+  state.canEdit = ['admin', 'purchasing'].includes(prof.role);
+  $('#user-name').textContent = prof.full_name || user.email;
+  $('#user-role').textContent = { admin: 'Admin', purchasing: 'จัดซื้อ', viewer: 'ผู้ดู' }[prof.role] || prof.role;
+  $$('.edit-only').forEach(el => el.classList.toggle('hidden', !state.canEdit));
+  $('#view-login').classList.add('hidden');
+  $('#view-app').classList.remove('hidden');
+  loadSuppliers();
+  goPage('track');
+}
+
+/* ---------------- navigation ---------------- */
+$$('nav button').forEach(b => b.addEventListener('click', () => goPage(b.dataset.page)));
+function goPage(p) {
+  $$('nav button').forEach(b => b.classList.toggle('active', b.dataset.page === p));
+  $('#page-track').classList.toggle('hidden', p !== 'track');
+  $('#page-create').classList.toggle('hidden', p !== 'create');
+  if (p === 'track') { loadCounts(); loadList(); }
+  if (p === 'create') initCreate();
+}
+
+/* ---------------- suppliers datalist ---------------- */
+async function loadSuppliers() {
+  const { data } = await sb.from('suppliers').select('name').eq('active', true).order('name').limit(2000);
+  $('#dl-suppliers').innerHTML = (data || []).map(s => `<option value="${esc(s.name)}">`).join('');
+}
+
+/* =====================================================================
+   TRACK PAGE
+   ===================================================================== */
+const CHIP_DEFS = [
+  { key: 'active',        label: 'ยังไม่ครบ (ทั้งหมด)' },
+  { key: 'overdue',       label: 'เกินกำหนด', cls: 'overdue' },
+  { key: 'wait_po',       label: 'รอ PO' },
+  { key: 'wait_delivery', label: 'รอของ' },
+  { key: 'partial',       label: 'เข้าบางส่วน' },
+  { key: 'complete',      label: 'ครบ' },
+  { key: 'all',           label: 'ทั้งหมด' }
+];
+
+function applyStatusFilter(q, key) {
+  switch (key) {
+    case 'active':  return q.in('status', ['wait_po', 'wait_delivery', 'partial']);
+    case 'overdue': return q.eq('is_overdue', true);
+    case 'all':     return q;
+    default:        return q.eq('status', key);
+  }
+}
+function applySearch(q, text) {
+  const s = text.replace(/[,()*%\\]/g, ' ').trim();
+  if (!s) return q;
+  const p = `*${s}*`;
+  return q.or(`pr_no.ilike.${p},item_name.ilike.${p},po_no.ilike.${p},supplier_name.ilike.${p}`);
+}
+
+async function loadCounts() {
+  const results = await Promise.all(CHIP_DEFS.map(c => {
+    let q = sb.from('v_items').select('id', { count: 'exact', head: true });
+    q = applyStatusFilter(q, c.key);
+    q = applySearch(q, state.filter.q);
+    return q;
+  }));
+  $('#chips').innerHTML = CHIP_DEFS.map((c, i) => `
+    <button class="chip ${c.cls || ''} ${state.filter.status === c.key ? 'active' : ''}" data-key="${c.key}">
+      <span class="n">${results[i].error ? '!' : fmtNum(results[i].count)}</span><span class="t">${c.label}</span>
+    </button>`).join('');
+  $$('#chips .chip').forEach(b => b.addEventListener('click', () => {
+    state.filter.status = b.dataset.key; state.page = 0;
+    $$('#chips .chip').forEach(x => x.classList.toggle('active', x === b));
+    loadList();
+  }));
+}
+
+async function loadList() {
+  const tb = $('#tbody');
+  const cols = state.canEdit ? 14 : 13;
+  tb.innerHTML = `<tr><td colspan="${cols}" class="empty"><span class="spinner"></span> กำลังโหลด...</td></tr>`;
+  const from = state.page * CONFIG.PAGE_SIZE;
+  let q = sb.from('v_items').select('*', { count: 'exact' });
+  q = applyStatusFilter(q, state.filter.status);
+  q = applySearch(q, state.filter.q);
+  if (state.filter.sort === 'due_asc') {
+    q = q.order('confirmed_date', { ascending: true, nullsFirst: false }).order('required_date', { ascending: true, nullsFirst: false });
+  } else if (state.filter.sort === 'updated_desc') {
+    q = q.order('updated_at', { ascending: false });
+  } else {
+    q = q.order('pr_no', { ascending: false }).order('line_no', { ascending: true });
+  }
+  const { data, error, count } = await q.range(from, from + CONFIG.PAGE_SIZE - 1);
+  if (error) { tb.innerHTML = `<tr><td colspan="${cols}" class="empty">โหลดข้อมูลไม่ได้: ${esc(errMsg(error))}</td></tr>`; return; }
+  state.rows = data; state.total = count || 0;
+
+  if (!data.length) {
+    tb.innerHTML = `<tr><td colspan="${cols}" class="empty">ไม่พบข้อมูล</td></tr>`;
+  } else {
+    tb.innerHTML = data.map(r => `
+      <tr data-id="${r.id}" class="${r.is_overdue ? 'is-overdue' : ''} ${r.cancelled ? 'is-cancelled' : ''}">
+        ${state.canEdit ? `<td onclick="event.stopPropagation()"><input type="checkbox" class="chk row-chk" value="${r.id}" ${state.selected.has(r.id) ? 'checked' : ''}></td>` : ''}
+        <td class="nowrap"><b>${esc(r.pr_no)}</b></td>
+        <td>${r.line_no}</td>
+        <td class="name">${esc(r.item_name)}</td>
+        <td class="num">${fmtNum(r.qty)}</td>
+        <td class="num">${fmtNum(r.received_qty)}</td>
+        <td>${esc(r.unit)}</td>
+        <td class="nowrap">${esc(r.po_no || '–')}</td>
+        <td>${esc(r.supplier_name || '–')}</td>
+        <td class="nowrap">${fmtDate(r.required_date)}</td>
+        <td class="nowrap">${fmtDate(r.confirmed_date)}</td>
+        <td class="nowrap">${fmtDate(r.last_received)}${r.delivery_count > 1 ? ` <span class="muted small">(${r.delivery_count} รอบ)</span>` : ''}</td>
+        <td>${statusBadge(r)}</td>
+        <td>${r.attachment_count ? '🖼 ' + r.attachment_count : ''}</td>
+      </tr>`).join('');
+  }
+  const to = Math.min(from + CONFIG.PAGE_SIZE, state.total);
+  $('#pager-info').textContent = state.total ? `แสดง ${from + 1}–${to} จาก ${fmtNum(state.total)} รายการ` : '';
+  $('#pg-prev').disabled = state.page === 0;
+  $('#pg-next').disabled = to >= state.total;
+  $('#chk-all').checked = data.length > 0 && data.every(r => state.selected.has(r.id));
+}
+
+$('#tbody').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr[data-id]');
+  if (tr) openDetail(Number(tr.dataset.id));
+});
+$('#tbody').addEventListener('change', (e) => {
+  if (!e.target.classList.contains('row-chk')) return;
+  const id = Number(e.target.value);
+  e.target.checked ? state.selected.add(id) : state.selected.delete(id);
+  updateBulkbar();
+});
+$('#chk-all').addEventListener('change', (e) => {
+  state.rows.forEach(r => e.target.checked ? state.selected.add(r.id) : state.selected.delete(r.id));
+  $$('.row-chk').forEach(c => c.checked = e.target.checked);
+  updateBulkbar();
+});
+function updateBulkbar() {
+  $('#bulk-count').textContent = state.selected.size;
+  $('#bulkbar').classList.toggle('hidden', state.selected.size === 0);
+}
+$('#bulk-clear').addEventListener('click', () => { state.selected.clear(); updateBulkbar(); loadList(); });
+$('#bulk-po').addEventListener('click', () => openPoModal([...state.selected]));
+
+const onSearch = debounce(() => { state.filter.q = $('#f-q').value; state.page = 0; loadCounts(); loadList(); }, 350);
+$('#f-q').addEventListener('input', onSearch);
+$('#f-sort').addEventListener('change', (e) => { state.filter.sort = e.target.value; state.page = 0; loadList(); });
+$('#f-reset').addEventListener('click', () => {
+  $('#f-q').value = ''; $('#f-sort').value = 'pr_desc';
+  state.filter = { q: '', status: 'active', sort: 'pr_desc' }; state.page = 0;
+  loadCounts(); loadList();
+});
+$('#pg-prev').addEventListener('click', () => { if (state.page > 0) { state.page--; loadList(); } });
+$('#pg-next').addEventListener('click', () => { state.page++; loadList(); });
+
+function refreshTrack() { loadCounts(); loadList(); }
+
+/* =====================================================================
+   MODAL helpers
+   ===================================================================== */
+function openModal(html, narrow = false) {
+  const root = $('#modal-root');
+  root.innerHTML = `<div class="overlay"><div class="modal ${narrow ? 'narrow' : ''}">${html}</div></div>`;
+  const ov = $('.overlay', root);
+  ov.addEventListener('mousedown', (e) => { if (e.target === ov) closeModal(); });
+  $$('[data-close]', root).forEach(b => b.addEventListener('click', closeModal));
+  return $('.modal', root);
+}
+function closeModal() { $('#modal-root').innerHTML = ''; }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#modal-root').innerHTML) closeModal(); });
+
+/* =====================================================================
+   PO MODAL (ใช้ได้ทั้ง 1 รายการและหลายรายการ)
+   ===================================================================== */
+function openPoModal(ids, current = {}) {
+  if (!ids.length) return;
+  const m = openModal(`
+    <div class="modal-h"><h2>ใส่ข้อมูล PO ${ids.length > 1 ? `(${ids.length} รายการ)` : ''}</h2><button class="btn ghost x" data-close>✕</button></div>
+    <div class="modal-b grid">
+      ${ids.length > 1 ? `<div class="notice">ข้อมูลนี้จะถูกบันทึกทับทั้ง ${ids.length} รายการที่เลือก</div>` : ''}
+      <div><label>เลข PO *</label><input id="po-no" value="${esc(current.po_no || '')}" placeholder="เช่น SPO R0413-23"></div>
+      <div><label>Supplier</label><input id="po-sup" list="dl-suppliers" value="${esc(current.supplier_name || '')}" placeholder="พิมพ์เพื่อค้นหา หรือพิมพ์ชื่อใหม่"></div>
+      <div><label>วันเรียกเข้าได้จริง (Supplier ยืนยัน)</label><input id="po-date" type="date" value="${esc(current.confirmed_date || '')}"></div>
+      <div><label>หมายเหตุ</label><textarea id="po-remark" rows="2">${esc(current.po_remark || '')}</textarea></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" data-close>ยกเลิก</button><button class="btn primary" id="po-save">บันทึก</button>
+      </div>
+    </div>`, true);
+  $('#po-no', m).focus();
+  $('#po-save', m).addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    const po = $('#po-no', m).value.trim();
+    if (!po) { toast('กรุณาระบุเลข PO', true); return; }
+    const { data, error } = await sb.rpc('assign_po', {
+      p_item_ids: ids, p_po_no: po, p_supplier: $('#po-sup', m).value.trim(),
+      p_confirmed_date: $('#po-date', m).value || null, p_po_remark: $('#po-remark', m).value
+    });
+    if (error) { toast(errMsg(error), true); return; }
+    toast(`บันทึก PO แล้ว ${data} รายการ`);
+    loadSuppliers();
+    if (ids.length === 1 && current.reopen) { openDetail(ids[0]); }
+    else { closeModal(); state.selected.clear(); updateBulkbar(); }
+    refreshTrack();
+  }));
+}
+
+/* =====================================================================
+   DETAIL MODAL
+   ===================================================================== */
+async function openDetail(id) {
+  const m = openModal(`<div class="modal-b empty"><span class="spinner"></span> กำลังโหลด...</div>`);
+  const [it, dv, at] = await Promise.all([
+    sb.from('v_items').select('*').eq('id', id).single(),
+    sb.from('deliveries').select('*').eq('pr_item_id', id).order('received_date'),
+    sb.from('attachments').select('*').eq('pr_item_id', id).order('created_at')
+  ]);
+  if (it.error) { m.innerHTML = `<div class="modal-b empty">โหลดไม่ได้: ${esc(errMsg(it.error))} <br><br><button class="btn" data-close>ปิด</button></div>`; $('[data-close]', m).onclick = closeModal; return; }
+  const r = it.data, dels = dv.data || [], atts = at.data || [];
+  const pct = Math.min(100, (Number(r.received_qty) / Number(r.qty)) * 100);
+  const E = state.canEdit;
+
+  m.innerHTML = `
+    <div class="modal-h">
+      <h2>PR ${esc(r.pr_no)} · รายการที่ ${r.line_no}</h2> ${statusBadge(r)}
+      <button class="btn ghost x" data-close>✕</button>
+    </div>
+    <div class="modal-b">
+      <div class="section">
+        <h3>ข้อมูลรายการ ${E ? '<button class="btn sm" id="d-edit-item">แก้ไข</button>' : ''}</h3>
+        <div class="kv">
+          <div style="grid-column:span 2"><span>รายการ</span><b>${esc(r.item_name)}</b></div>
+          <div><span>จำนวนสั่ง</span>${fmtNum(r.qty)} ${esc(r.unit)}</div>
+          <div><span>วันที่ต้องการเรียกเข้า</span>${fmtDate(r.required_date)}</div>
+          <div style="grid-column:span 4"><span>Remark on SAP</span>${esc(r.remark_sap || '–')}</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>ข้อมูล PO ${E ? '<button class="btn sm" id="d-edit-po">' + (r.po_no ? 'แก้ไข' : '+ ใส่ PO') + '</button>' : ''}</h3>
+        <div class="kv">
+          <div><span>เลข PO</span><b>${esc(r.po_no || '–')}</b></div>
+          <div><span>Supplier</span>${esc(r.supplier_name || '–')}</div>
+          <div><span>วันเรียกเข้าได้จริง</span>${fmtDate(r.confirmed_date)}</div>
+          <div><span>หมายเหตุ</span>${esc(r.po_remark || '–')}</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>ของเข้า <span class="muted small" style="font-weight:400">รับแล้ว ${fmtNum(r.received_qty)} / ${fmtNum(r.qty)} ${esc(r.unit)} · ค้าง ${fmtNum(r.remaining_qty)}</span></h3>
+        <div class="progress"><i style="width:${pct}%"></i></div>
+        <table class="mini" style="margin-top:10px">
+          <thead><tr><th>รอบ</th><th>วันที่รับ</th><th class="num">จำนวน</th><th>หมายเหตุ</th>${E ? '<th></th>' : ''}</tr></thead>
+          <tbody>
+            ${dels.length ? dels.map((d, i) => `<tr><td>${i + 1}</td><td>${fmtDate(d.received_date)}</td><td class="num">${fmtNum(d.qty)}</td><td>${esc(d.remark || '')}</td>
+              ${E ? `<td class="num"><button class="btn sm danger" data-del-delivery="${d.id}">ลบ</button></td>` : ''}</tr>`).join('')
+              : `<tr><td colspan="5" class="muted">ยังไม่มีของเข้า</td></tr>`}
+          </tbody>
+        </table>
+        ${E && !r.cancelled ? `
+        <div class="grid g4" style="margin-top:12px;align-items:end">
+          <div><label>วันที่รับ *</label><input id="nd-date" type="date" value="${todayTH()}" max="${todayTH()}"></div>
+          <div><label>จำนวนที่รับ (${esc(r.unit)}) *</label><input id="nd-qty" type="number" step="any" min="0" value="${Number(r.remaining_qty) > 0 ? Number(r.remaining_qty) : ''}"></div>
+          <div><label>หมายเหตุ</label><input id="nd-remark"></div>
+          <div><button class="btn primary" id="nd-save" style="width:100%">+ บันทึกของเข้า</button></div>
+        </div>` : ''}
+      </div>
+
+      <div class="section">
+        <h3>รูป Spec สินค้า (${atts.length})
+          ${E ? `<label class="btn sm primary" style="margin:0 0 0 auto;color:#fff;display:inline-block;font-size:13px">+ แนบรูป<input id="d-files" type="file" accept="image/*" multiple class="hidden"></label>` : ''}
+        </h3>
+        <div id="d-upload-status" class="muted small"></div>
+        <div class="gallery">
+          ${atts.length ? atts.map(a => `
+            <div class="ph">
+              <a href="${driveView(a.drive_file_id)}" target="_blank" rel="noopener"><img loading="lazy" src="${driveThumb(a.drive_file_id)}" alt="${esc(a.file_name || '')}"></a>
+              <div class="cap" title="${esc(a.file_name || '')}">${esc(a.file_name || '')}</div>
+              ${E ? `<button class="del" data-del-att="${a.id}" title="ลบรูป">✕</button>` : ''}
+            </div>`).join('') : '<div class="muted">ยังไม่มีรูป</div>'}
+        </div>
+      </div>
+    </div>`;
+
+  $$('[data-close]', m).forEach(b => b.addEventListener('click', closeModal));
+  if (!E) return;
+
+  $('#d-edit-po', m).addEventListener('click', () => openPoModal([id], { ...r, reopen: true }));
+  $('#d-edit-item', m).addEventListener('click', () => openEditItem(r));
+
+  const ndSave = $('#nd-save', m);
+  if (ndSave) ndSave.addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    const date = $('#nd-date', m).value, qty = Number($('#nd-qty', m).value);
+    if (!date) { toast('กรุณาระบุวันที่รับ', true); return; }
+    if (date > todayTH()) { toast('วันที่รับต้องไม่เกินวันนี้', true); return; }
+    if (!(qty > 0)) { toast('จำนวนต้องมากกว่า 0', true); return; }
+    const after = Number(r.received_qty) + qty;
+    if (after > Number(r.qty) && !confirm(`รับรวมจะเป็น ${fmtNum(after)} ซึ่งเกินจำนวนสั่ง ${fmtNum(r.qty)}\nยืนยันบันทึกหรือไม่?`)) return;
+    const { error } = await sb.from('deliveries').insert({ pr_item_id: id, received_date: date, qty, remark: $('#nd-remark', m).value.trim() || null });
+    if (error) { toast(errMsg(error), true); return; }
+    toast('บันทึกของเข้าแล้ว');
+    openDetail(id); refreshTrack();
+  }));
+
+  $$('[data-del-delivery]', m).forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('ลบรายการรับของนี้?')) return;
+    const { error } = await sb.from('deliveries').delete().eq('id', Number(b.dataset.delDelivery));
+    if (error) { toast(errMsg(error), true); return; }
+    toast('ลบแล้ว'); openDetail(id); refreshTrack();
+  }));
+
+  $$('[data-del-att]', m).forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('ลบรูปนี้ออกจากรายการ?\n(ไฟล์ใน Google Drive ยังอยู่ ลบได้จาก Drive)')) return;
+    const { error } = await sb.from('attachments').delete().eq('id', Number(b.dataset.delAtt));
+    if (error) { toast(errMsg(error), true); return; }
+    toast('ลบรูปแล้ว'); openDetail(id); refreshTrack();
+  }));
+
+  $('#d-files', m).addEventListener('change', async (e) => {
+    const files = [...e.target.files];
+    if (!files.length) return;
+    const st = $('#d-upload-status', m);
+    let ok = 0;
+    for (let i = 0; i < files.length; i++) {
+      st.innerHTML = `<span class="spinner"></span> กำลังอัปโหลด ${i + 1}/${files.length}: ${esc(files[i].name)}`;
+      try { await uploadImage(files[i], id); ok++; }
+      catch (err) { toast(`${files[i].name}: ${errMsg(err)}`, true); }
+    }
+    st.textContent = '';
+    if (ok) { toast(`อัปโหลดสำเร็จ ${ok} รูป`); openDetail(id); refreshTrack(); }
+  });
+}
+
+/* ---------------- edit item ---------------- */
+function openEditItem(r) {
+  const m = openModal(`
+    <div class="modal-h"><h2>แก้ไขรายการ · PR ${esc(r.pr_no)} #${r.line_no}</h2><button class="btn ghost x" data-close>✕</button></div>
+    <div class="modal-b grid">
+      <div><label>รายการ *</label><input id="e-name" value="${esc(r.item_name)}"></div>
+      <div class="grid g2">
+        <div><label>จำนวน *</label><input id="e-qty" type="number" step="any" value="${Number(r.qty)}"></div>
+        <div><label>หน่วย *</label><input id="e-unit" list="dl-units" value="${esc(r.unit)}"></div>
+      </div>
+      <div><label>วันที่ต้องการเรียกเข้า</label><input id="e-date" type="date" value="${esc(r.required_date || '')}"></div>
+      <div><label>Remark on SAP</label><textarea id="e-remark" rows="2">${esc(r.remark_sap || '')}</textarea></div>
+      <label style="display:flex;gap:8px;align-items:center;color:var(--text);font-size:14px"><input type="checkbox" id="e-cancel" class="chk" style="width:16px" ${r.cancelled ? 'checked' : ''}> ยกเลิกรายการนี้</label>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" id="e-back">กลับ</button><button class="btn primary" id="e-save">บันทึก</button>
+      </div>
+    </div>`, true);
+  $('#e-back', m).addEventListener('click', () => openDetail(r.id));
+  $('#e-save', m).addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    const row = {
+      item_name: $('#e-name', m).value.trim(), qty: Number($('#e-qty', m).value),
+      unit: $('#e-unit', m).value.trim(), required_date: $('#e-date', m).value || null,
+      remark_sap: $('#e-remark', m).value.trim() || null, cancelled: $('#e-cancel', m).checked
+    };
+    if (!row.item_name || !row.unit) { toast('กรุณากรอกรายการและหน่วย', true); return; }
+    if (!(row.qty > 0)) { toast('จำนวนต้องมากกว่า 0', true); return; }
+    const { error } = await sb.from('pr_items').update(row).eq('id', r.id);
+    if (error) { toast(errMsg(error), true); return; }
+    toast('บันทึกแล้ว'); openDetail(r.id); refreshTrack();
+  }));
+}
+
+/* =====================================================================
+   IMAGE UPLOAD → GAS → Google Drive
+   ===================================================================== */
+async function compressImage(file) {
+  if (!file.type.startsWith('image/')) throw new Error('รองรับเฉพาะไฟล์รูปภาพ');
+  let bmp;
+  try { bmp = await createImageBitmap(file); }
+  catch { throw new Error('เปิดไฟล์รูปนี้ไม่ได้ (ถ้าเป็น HEIC ให้แปลงเป็น JPG ก่อน)'); }
+  const scale = Math.min(1, CONFIG.IMAGE_MAX_SIDE / Math.max(bmp.width, bmp.height));
+  const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(bmp, 0, 0, w, h);
+  bmp.close?.();
+  const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', CONFIG.IMAGE_QUALITY));
+  const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
+  return b64;
+}
+
+async function uploadImage(file, itemId) {
+  if (!CONFIG.GAS_UPLOAD_URL || CONFIG.GAS_UPLOAD_URL.includes('YOUR-')) {
+    throw new Error('ยังไม่ได้ตั้งค่าระบบอัปโหลดรูป (GAS_UPLOAD_URL) กรุณาติดต่อ Admin');
+  }
+  const data = await compressImage(file);
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) throw new Error('Session หมดอายุ กรุณา Login ใหม่');
+  const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+  // ส่งเป็น text/plain เพื่อไม่ให้เกิด CORS preflight กับ Apps Script
+  const res = await fetch(CONFIG.GAS_UPLOAD_URL, {
+    method: 'POST',
+    body: JSON.stringify({ access_token: session.access_token, pr_item_id: itemId, file_name: name, mime_type: 'image/jpeg', data })
+  });
+  let out;
+  try { out = await res.json(); } catch { throw new Error('Upload server ตอบกลับผิดรูปแบบ (ตรวจ GAS_UPLOAD_URL / การ Deploy)'); }
+  if (!out.ok) throw new Error(out.error || 'อัปโหลดไม่สำเร็จ');
+  return out;
+}
+
+/* =====================================================================
+   CREATE / ADD PR
+   ===================================================================== */
+let createInited = false;
+function initCreate() {
+  if (createInited) return;
+  createInited = true;
+  resetCreate();
+  $('#c-add').addEventListener('click', () => addItemRow(true));
+  $('#c-prno').addEventListener('change', checkExistingPr);
+  $('#c-save').addEventListener('click', (e) => busy(e.currentTarget, savePr));
+}
+function resetCreate() {
+  $('#c-prno').value = ''; $('#c-prdate').value = todayTH();
+  $('#c-existing').classList.add('hidden');
+  $('#c-items').innerHTML = '';
+  state.createStartLine = 1;
+  addItemRow(false);
+}
+function renumber() {
+  $$('#c-items tr').forEach((tr, i) => { $('.ln', tr).textContent = state.createStartLine + i; });
+}
+function addItemRow(focus) {
+  const last = $('#c-items tr:last-child');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td class="ln muted"></td>
+    <td><input class="i-name" placeholder="ชื่อรายการ"></td>
+    <td><input class="i-qty" type="number" step="any" min="0" style="text-align:right"></td>
+    <td><input class="i-unit" list="dl-units" value="${last ? esc($('.i-unit', last).value) : ''}"></td>
+    <td><input class="i-date" type="date" value="${last ? esc($('.i-date', last).value) : ''}"></td>
+    <td><input class="i-remark"></td>
+    <td><button class="btn sm ghost danger i-del" title="ลบแถว">✕</button></td>`;
+  $('#c-items').appendChild(tr);
+  $('.i-del', tr).addEventListener('click', () => {
+    if ($$('#c-items tr').length === 1) { $$('input', tr).forEach(i => i.value = ''); return; }
+    tr.remove(); renumber();
+  });
+  $('.i-remark', tr).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addItemRow(true); } });
+  renumber();
+  if (focus) $('.i-name', tr).focus();
+}
+async function checkExistingPr() {
+  const prno = $('#c-prno').value.trim();
+  const box = $('#c-existing');
+  state.createStartLine = 1;
+  if (!prno) { box.classList.add('hidden'); renumber(); return; }
+  const { data } = await sb.from('v_items').select('line_no,item_name').eq('pr_no', prno).order('line_no');
+  if (data && data.length) {
+    state.createStartLine = data[data.length - 1].line_no + 1;
+    box.innerHTML = `<b>PR ${esc(prno)} มีอยู่แล้ว ${data.length} รายการ</b> — รายการที่กรอกด้านล่างจะถูก<b>เพิ่มต่อท้าย</b> (ไม่ทับของเดิม)<br>
+      <span class="small">${data.map(d => `#${d.line_no} ${esc(d.item_name)}`).join(' · ')}</span>`;
+    box.classList.remove('hidden');
+  } else box.classList.add('hidden');
+  renumber();
+}
+async function savePr() {
+  const prno = $('#c-prno').value.trim();
+  if (!prno) { toast('กรุณาระบุเลข PR', true); $('#c-prno').focus(); return; }
+  const items = [], errs = [];
+  $$('#c-items tr').forEach((tr, i) => {
+    const it = {
+      item_name: $('.i-name', tr).value.trim(), qty: $('.i-qty', tr).value,
+      unit: $('.i-unit', tr).value.trim(), required_date: $('.i-date', tr).value || null,
+      remark_sap: $('.i-remark', tr).value.trim() || null
+    };
+    const blank = !it.item_name && !it.qty && !it.remark_sap;
+    if (blank) return; // ข้ามแถวว่าง
+    if (!it.item_name) errs.push(`แถว ${i + 1}: ไม่มีชื่อรายการ`);
+    if (!(Number(it.qty) > 0)) errs.push(`แถว ${i + 1}: จำนวนต้องมากกว่า 0`);
+    if (!it.unit) errs.push(`แถว ${i + 1}: ไม่มีหน่วย`);
+    it.qty = Number(it.qty);
+    items.push(it);
+  });
+  if (!items.length) { toast('ต้องมีอย่างน้อย 1 รายการ', true); return; }
+  if (errs.length) { toast(errs.join(' | '), true); return; }
+  const { error } = await sb.rpc('save_pr', { p_pr_no: prno, p_pr_date: $('#c-prdate').value || null, p_items: items });
+  if (error) { toast(errMsg(error), true); return; }
+  toast(`บันทึก PR ${prno} แล้ว ${items.length} รายการ`);
+  resetCreate();
+  $('#f-q').value = prno; state.filter.q = prno; state.filter.status = 'all'; state.page = 0;
+  goPage('track');
+}
+</script>
+</body>
+</html>
