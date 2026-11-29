@@ -35,7 +35,7 @@
   window.__SB = sb; window.applySidebar(sb.c, sb.l);
 })();
 /* ดัก error ทุกชนิด: แสดงสาเหตุบนหน้าจอแทนการหมุนค้าง */
-window.__BUILD = 'SMC PR/PO Tracking v1.8.2 (Supabase) by Giw';
+window.__BUILD = 'SMC PR/PO Tracking v1.9 (Supabase) by Giw';
 window.__errs = [];
 window.__showFatal = function () {
   var o = document.getElementById('bootMsg');
@@ -1917,9 +1917,23 @@ function gridOf(ym) {
   return { start, end: addDaysIso(start, n - 1), n, first, last };
 }
 
+const ITEM_COLS = 'id, pr_id, pr_no, line_no, item_name, qty, unit, received_qty, remaining_qty, po_no, supplier_name, required_date, confirmed_date, pr_date, last_received, status, is_overdue, days_late, cancelled, created_at';
+/* รายการที่ยังค้าง สำหรับกระดิ่ง — ดึงเฉพาะสถานะค้าง (ไม่ดึงที่รับครบ/ยกเลิก) เพื่อลด Egress
+   ถ้า Dashboard/ปฏิทิน เพิ่งโหลดข้อมูลทั้งหมดไว้แล้ว ใช้ของเดิม ไม่ดึงซ้ำ */
+async function fetchActiveItems() {
+  if (DB.rows && !DB.stale) return DB.rows.filter(r => ACTIVE.includes(r.status));
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('v_items').select(ITEM_COLS).in('status', ACTIVE).order('id').range(from, from + 999);
+    if (error) throw error;
+    out.push(...data);
+    if (data.length < 1000) break;
+  }
+  return out;
+}
 async function ensureItems(force) {
   if (DB.rows && !DB.stale && !force) return DB.rows;
-  const cols = 'id, pr_id, pr_no, line_no, item_name, qty, unit, received_qty, remaining_qty, po_no, supplier_name, required_date, confirmed_date, pr_date, last_received, status, is_overdue, days_late, cancelled, created_at';
+  const cols = ITEM_COLS;
   const out = [];
   for (let from = 0; ; from += 1000) {                       // อ่านทั้งหมด แบ่งหน้าละ 1,000 แถว
     const { data, error } = await sb.from('v_items').select(cols).order('id').range(from, from + 999);
@@ -2284,7 +2298,7 @@ async function refreshNotif() {
   try {
     const cfg = nfCfg(), t = todayIso(), until = addDaysIso(t, cfg.days);
     const [rows, ev] = await Promise.all([
-      ensureItems(false),
+      fetchActiveItems(),
       cfg.events && !APP.isReq ? sb.from('events').select('id, title, event_type, start_date, end_date, start_time, location, supplier_name').is('deleted_at', null).lte('start_date', until).gte('end_date', t).order('start_date') : Promise.resolve({ data: [] })
     ]);
     const L = [];
@@ -2605,7 +2619,18 @@ async function boot() {
   let start = 'track';
   try { start = sessionStorage.getItem('smc_prpo_page') || 'track'; sessionStorage.removeItem('smc_prpo_page'); } catch (e) {}
   go(start);
-  setTimeout(refreshNotif, 800); setInterval(() => { DB.stale = true; refreshNotif(); }, 5 * 60 * 1000);
+  setTimeout(refreshNotif, 800);
+  /* ตรวจซ้ำทุก 5 นาที เฉพาะตอนแท็บเปิดดูอยู่ และมีคนใช้งานใน 30 นาทีล่าสุด (ลด Egress ตอนเปิดหน้าจอทิ้งไว้) */
+  const POLL = 5 * 60 * 1000, IDLE = 30 * 60 * 1000;
+  let lastAct = Date.now(), lastPoll = Date.now();
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
+  const poll = force => {
+    if (document.hidden || (!force && Date.now() - lastAct > IDLE)) return;
+    if (!force && Date.now() - lastPoll < POLL - 5000) return;
+    lastPoll = Date.now(); DB.stale = true; refreshNotif();
+  };
+  setInterval(() => poll(false), POLL);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastPoll >= POLL) { lastAct = Date.now(); poll(true); } });
   try { if (sessionStorage.getItem('smc_prpo_openset')) { sessionStorage.removeItem('smc_prpo_openset'); openSettings(); } } catch (e) {}
 }
 boot();
