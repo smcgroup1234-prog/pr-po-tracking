@@ -35,7 +35,7 @@
   window.__SB = sb; window.applySidebar(sb.c, sb.l);
 })();
 /* ดัก error ทุกชนิด: แสดงสาเหตุบนหน้าจอแทนการหมุนค้าง */
-window.__BUILD = 'SMC PR/PO Tracking v1.17 (Supabase) by Giw';
+window.__BUILD = 'SMC PR/PO Tracking v1.17.1 (Supabase) by Giw';
 window.__errs = [];
 window.__showFatal = function () {
   var o = document.getElementById('bootMsg');
@@ -1473,7 +1473,7 @@ async function planForm(r) {
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap">
       <button class="btn sm" id="plAdd">${SVG.plus}เพิ่มรอบ</button><span id="plSum" style="font-size:13px"></span></div>
     <p class="hint">ยอดรวมไม่จำเป็นต้องเท่าจำนวนสั่ง (ระบบเตือนให้) · ลบทุกรอบแล้วบันทึก = ยกเลิกการแบ่งรอบ</p>`,
-    `<button class="btn" data-act="back">ยกเลิก</button><button class="btn primary" id="plSave">${SVG.check}บันทึกแผน</button>`);
+    `<button class="btn" data-act="back">ยกเลิก</button><button class="btn primary" id="plSave">${SVG.save}บันทึกแผน</button>`);
   draw(rows);
   $('plBody').oninput = () => draw(read());
   $('plBody').onclick = e => { const b = e.target.closest('[data-plrm]'); if (!b) return; const l = read(); l.splice(Number(b.dataset.plrm), 1); draw(l); };
